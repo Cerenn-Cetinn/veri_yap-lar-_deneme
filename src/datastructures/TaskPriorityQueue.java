@@ -3,18 +3,26 @@ package datastructures;
 import model.Gorev;
 
 public class TaskPriorityQueue {
+
+    public enum SiralamaKriteri {
+        ONCELIK,
+        TESLIM_TARIHI
+    }
+
     private Gorev[] heap;
     private int size;
     private int capacity;
+    private final SiralamaKriteri kriter;
 
-    public TaskPriorityQueue(int capacity) {
+    public TaskPriorityQueue(int capacity, SiralamaKriteri kriter) {
         this.capacity = capacity;
         this.heap = new Gorev[capacity];
         this.size = 0;
+        this.kriter = kriter;
     }
 
     public TaskPriorityQueue() {
-        this(50);
+        this(50, SiralamaKriteri.ONCELIK);
     }
 
     private int parent(int index) { return (index - 1) / 2; }
@@ -27,7 +35,6 @@ public class TaskPriorityQueue {
         heap[j] = temp;
     }
 
-    // Kapasite dolarsa diziyi kendi döngümüzle büyütürüz (hazır kütüphane yok)
     private void kapasiteArtir() {
         int yeniKapasite = capacity * 2;
         Gorev[] yeniDizi = new Gorev[yeniKapasite];
@@ -38,15 +45,28 @@ public class TaskPriorityQueue {
         capacity = yeniKapasite;
     }
 
-    // Önce öncelik (1 en acil), eşitse teslim tarihi daha yakın olan öne geçer
     private boolean oncelikliMi(Gorev a, Gorev b) {
-        if (a.getOncelik() != b.getOncelik()) {
-            return a.getOncelik() < b.getOncelik();
+        if (kriter == SiralamaKriteri.TESLIM_TARIHI) {
+            if (a.getTeslimTarihi() != null && b.getTeslimTarihi() != null) {
+                if (!a.getTeslimTarihi().equals(b.getTeslimTarihi())) {
+                    return a.getTeslimTarihi().isBefore(b.getTeslimTarihi());
+                }
+            }
+            if (a.getOncelik() != b.getOncelik()) {
+                return a.getOncelik() < b.getOncelik();
+            }
+            return a.getGorevNo() < b.getGorevNo();
+        } else {
+            if (a.getOncelik() != b.getOncelik()) {
+                return a.getOncelik() < b.getOncelik();
+            }
+            if (a.getTeslimTarihi() != null && b.getTeslimTarihi() != null) {
+                if (!a.getTeslimTarihi().equals(b.getTeslimTarihi())) {
+                    return a.getTeslimTarihi().isBefore(b.getTeslimTarihi());
+                }
+            }
+            return a.getGorevNo() < b.getGorevNo();
         }
-        if (a.getTeslimTarihi() != null && b.getTeslimTarihi() != null) {
-            return a.getTeslimTarihi().isBefore(b.getTeslimTarihi());
-        }
-        return a.getGorevNo() < b.getGorevNo();
     }
 
     public void insert(Gorev gorev) {
@@ -65,10 +85,7 @@ public class TaskPriorityQueue {
     }
 
     public Gorev peek() {
-        if (isEmpty()) {
-            return null;
-        }
-        return heap[0];
+        return isEmpty() ? null : heap[0];
     }
 
     public Gorev extractMin() {
@@ -112,16 +129,16 @@ public class TaskPriorityQueue {
         return true;
     }
 
-    // Kuyruğu bozmadan öncelik sırasına göre dizi döndürür
-    public Gorev[] siraliListe() {
-        TaskPriorityQueue kopya = new TaskPriorityQueue(capacity > 10 ? capacity : 10);
-        for (int i = 0; i < size; i++) {
-            kopya.insert(heap[i]);
+    // Verilen görev dizisini seçilen kritere göre Min-Heap kullanarak sıralar
+    public static Gorev[] sirala(Gorev[] kaynak, SiralamaKriteri kriter) {
+        TaskPriorityQueue pq = new TaskPriorityQueue(kaynak.length > 10 ? kaynak.length : 10, kriter);
+        for (int i = 0; i < kaynak.length; i++) {
+            pq.insert(kaynak[i]);
         }
-        Gorev[] sonuc = new Gorev[size];
+        Gorev[] sonuc = new Gorev[kaynak.length];
         int indeks = 0;
-        while (!kopya.isEmpty()) {
-            sonuc[indeks++] = kopya.extractMin();
+        while (!pq.isEmpty()) {
+            sonuc[indeks++] = pq.extractMin();
         }
         return sonuc;
     }

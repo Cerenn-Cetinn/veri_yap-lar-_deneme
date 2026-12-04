@@ -1,6 +1,7 @@
 package datastructures;
 
 import model.Gorev;
+import model.GorevDurumu;
 
 public class GorevHashTablosu {
     private static class Dugum {
@@ -47,7 +48,7 @@ public class GorevHashTablosu {
         tablo[indeks] = yeni;
     }
 
-    // Ortalama O(1) görev sorgulama
+    // Ortalama O(1) görev numarasıyla sorgulama
     public Gorev ara(int gorevNo) {
         int indeks = hashHesapla(gorevNo);
         Dugum gecici = tablo[indeks];
@@ -81,7 +82,36 @@ public class GorevHashTablosu {
         return false;
     }
 
-    // Üye numarasına göre görev sorgulama (hazır koleksiyon kullanmadan)
+    // Projeye göre sorgulama
+    public Gorev[] projeyeGoreAra(int projeNo) {
+        int sayac = 0;
+        for (int i = 0; i < tablo.length; i++) {
+            Dugum gecici = tablo[i];
+            while (gecici != null) {
+                if (gecici.gorev.getProje() != null &&
+                        gecici.gorev.getProje().getProjeNo() == projeNo) {
+                    sayac++;
+                }
+                gecici = gecici.sonraki;
+            }
+        }
+
+        Gorev[] sonuclar = new Gorev[sayac];
+        int indeks = 0;
+        for (int i = 0; i < tablo.length; i++) {
+            Dugum gecici = tablo[i];
+            while (gecici != null) {
+                if (gecici.gorev.getProje() != null &&
+                        gecici.gorev.getProje().getProjeNo() == projeNo) {
+                    sonuclar[indeks++] = gecici.gorev;
+                }
+                gecici = gecici.sonraki;
+            }
+        }
+        return sonuclar;
+    }
+
+    // Sorumluya (üyeye) göre sorgulama
     public Gorev[] uyeyeGoreAra(int uyeNo) {
         int sayac = 0;
         for (int i = 0; i < tablo.length; i++) {
@@ -102,6 +132,60 @@ public class GorevHashTablosu {
             while (gecici != null) {
                 if (gecici.gorev.getSorumlu() != null &&
                         gecici.gorev.getSorumlu().getUyeNo() == uyeNo) {
+                    sonuclar[indeks++] = gecici.gorev;
+                }
+                gecici = gecici.sonraki;
+            }
+        }
+        return sonuclar;
+    }
+
+    // Duruma göre sorgulama
+    public Gorev[] durumaGoreAra(GorevDurumu durum) {
+        int sayac = 0;
+        for (int i = 0; i < tablo.length; i++) {
+            Dugum gecici = tablo[i];
+            while (gecici != null) {
+                if (gecici.gorev.getGorevDurumu() == durum) {
+                    sayac++;
+                }
+                gecici = gecici.sonraki;
+            }
+        }
+
+        Gorev[] sonuclar = new Gorev[sayac];
+        int indeks = 0;
+        for (int i = 0; i < tablo.length; i++) {
+            Dugum gecici = tablo[i];
+            while (gecici != null) {
+                if (gecici.gorev.getGorevDurumu() == durum) {
+                    sonuclar[indeks++] = gecici.gorev;
+                }
+                gecici = gecici.sonraki;
+            }
+        }
+        return sonuclar;
+    }
+
+    // Geciken görevleri sorgulama
+    public Gorev[] gecikenGorevleriAra() {
+        int sayac = 0;
+        for (int i = 0; i < tablo.length; i++) {
+            Dugum gecici = tablo[i];
+            while (gecici != null) {
+                if (gecici.gorev.gecikmisMi()) {
+                    sayac++;
+                }
+                gecici = gecici.sonraki;
+            }
+        }
+
+        Gorev[] sonuclar = new Gorev[sayac];
+        int indeks = 0;
+        for (int i = 0; i < tablo.length; i++) {
+            Dugum gecici = tablo[i];
+            while (gecici != null) {
+                if (gecici.gorev.gecikmisMi()) {
                     sonuclar[indeks++] = gecici.gorev;
                 }
                 gecici = gecici.sonraki;

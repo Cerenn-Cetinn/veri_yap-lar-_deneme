@@ -1,9 +1,9 @@
 package model;
 
 public enum ProjeDurumu {
-    BASLAMADI("Başlamadı"),
-    YAPILIYOR("Yapılıyor"),
-    BITTI("Bitti");
+    YAPILACAK("Yapılacak"),
+    DEVAM_EDIYOR("Devam Ediyor"),
+    TAMAMLANDI("Tamamlandı");
 
     private final String etiket;
 

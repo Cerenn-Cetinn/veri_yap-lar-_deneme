@@ -1,27 +1,20 @@
 package datastructures;
 
-import model.Gorev;
 import model.GorevDurumu;
 
 public class UndoStack {
 
-    public enum IslemTipi {
-        EKLE,
-        SIL,
-        DURUM_GUNCELLE
-    }
-
     public static class IslemKaydi {
-        public final IslemTipi tip;
-        public final Gorev gorev;
+        public final int gorevNo;
+        public final String gorevAdi;
         public final GorevDurumu eskiDurum;
-        public final String aciklama;
+        public final GorevDurumu yeniDurum;
 
-        public IslemKaydi(IslemTipi tip, Gorev gorev, GorevDurumu eskiDurum, String aciklama) {
-            this.tip = tip;
-            this.gorev = gorev;
+        public IslemKaydi(int gorevNo, String gorevAdi, GorevDurumu eskiDurum, GorevDurumu yeniDurum) {
+            this.gorevNo = gorevNo;
+            this.gorevAdi = gorevAdi;
             this.eskiDurum = eskiDurum;
-            this.aciklama = aciklama;
+            this.yeniDurum = yeniDurum;
         }
     }
 
@@ -54,6 +47,28 @@ public class UndoStack {
 
     public IslemKaydi peek() {
         return isEmpty() ? null : top.kayit;
+    }
+
+    // Silinen bir göreve ait tüm geçersiz işlem geçmişini yığından temizler
+    public int gorevGecmisiniTemizle(int gorevNo) {
+        int silinenSayisi = 0;
+        while (top != null && top.kayit.gorevNo == gorevNo) {
+            top = top.next;
+            size--;
+            silinenSayisi++;
+        }
+
+        Node gecici = top;
+        while (gecici != null && gecici.next != null) {
+            if (gecici.next.kayit.gorevNo == gorevNo) {
+                gecici.next = gecici.next.next;
+                size--;
+                silinenSayisi++;
+            } else {
+                gecici = gecici.next;
+            }
+        }
+        return silinenSayisi;
     }
 
     public boolean isEmpty() {

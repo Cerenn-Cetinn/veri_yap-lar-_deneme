@@ -1,28 +1,38 @@
 # VY-006 | Öğrenci Proje ve Görev Takip Sistemi
 
-Bir proje grubunun görevlerini **sorumlu, öncelik ve teslim tarihiyle** takip eden, hazır veri yapısı kütüphaneleri (`ArrayList`, `LinkedList`, `HashMap`, `PriorityQueue`, `Stack`) kullanılmadan sıfırdan yazılmış 4 temel veri yapısını birleştiren Java uygulamasıdır.
+Bir proje grubunun görevlerini **sorumlu, öncelik ve teslim tarihiyle** takip eden, görevleri **Yapılacak**, **Devam Ediyor** ve **Tamamlandı** durumları arasında yöneten Java uygulamasıdır.
 
-## Ekip Üyeleri ve Veri Yapıları
-- **Ceren Çetin:** `GorevHashTablosu` — Separate Chaining Hash Table (O(1) görev no ve üye no sorgulama)
-- **Ebrar Gökçe Bahşi:** `TaskPriorityQueue` — Min-Heap Öncelik Kuyruğu (öncelik ve teslim tarihine göre sıralama)
-- **Gül Çevik:** `UndoStack` — LIFO Bağlı Liste Yığını (ekleme, silme ve durum güncelleme için geri alma)
-- **İbrahim Halil Yıldırım:** `GorevLinkedList` — Çift Yönlü Bağlı Liste / Doubly Linked List (dinamik CRUD işlemleri)
+Tüm veri yapıları hazır koleksiyon kütüphaneleri (`ArrayList`, `LinkedList`, `HashMap`, `PriorityQueue`, `Stack`, `Arrays`) kullanılmadan sıfırdan yazılmıştır.
+
+## Uygulanan Gereksinimler (VY-006)
+- **Kaydetme:** Proje, ekip üyesi ve sorumlusu belirlenmiş görev kaydı oluşturma.
+- **Silme:** Görevi ve ona ait geçersiz işlem geçmişini silme; yalnızca görevi bulunmayan üyeyi kaldırma.
+- **Güncelleme:** Görev açıklamasını, sorumlusunu, önceliğini, teslim tarihini ve durumunu değiştirme.
+- **Sıralama:** Görevleri teslim tarihine veya önceliğe göre Min-Heap (`TaskPriorityQueue`) ile sıralama.
+- **Sorgulama:** Proje, görev numarası (O(1) Hash Table), sorumlu, durum ve geciken görevlere göre arama.
+- **İşleyiş ve Kapsam:** Son görev durumu değişikliği geri alınabilir (`UndoStack`). Geri alma, görev durumunu ve proje özetini birlikte düzeltir. Silinen bir görevin eski işlem kaydı uygulanmaz.
+
+## Kullanılan Veri Yapıları
+- `GorevLinkedList` — Çift Yönlü Bağlı Liste (Doubly Linked List)
+- `GorevHashTablosu` — Separate Chaining Hash Table
+- `TaskPriorityQueue` — Min-Heap Öncelik Kuyruğu
+- `UndoStack` — Bağlı Liste Tabanlı LIFO Stack
 
 ## Klasör Yapısı
 ```text
 src/
 ├── Main.java
 ├── model/
-│   ├── GorevDurumu.java
-│   ├── ProjeDurumu.java
-│   ├── GrupUyesi.java
-│   ├── GrupSorumlusu.java
 │   ├── Gorev.java
+│   ├── GorevDurumu.java
+│   ├── Grup.java
+│   ├── GrupSorumlusu.java
+│   ├── GrupUyesi.java
 │   ├── Proje.java
-│   └── Grup.java
+│   └── ProjeDurumu.java
 ├── datastructures/
-│   ├── GorevLinkedList.java
 │   ├── GorevHashTablosu.java
+│   ├── GorevLinkedList.java
 │   ├── TaskPriorityQueue.java
 │   └── UndoStack.java
 └── ui/

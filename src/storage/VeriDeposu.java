@@ -22,8 +22,13 @@ import java.time.LocalDate;
 public class VeriDeposu {
     private final File dosya;
 
-    public VeriDeposu(String dosyaYolu) {
-        this.dosya = new File(dosyaYolu);
+    public VeriDeposu(String dosyaAdi) {
+        String kullaniciKlasoru = System.getProperty("user.home");
+        this.dosya = new File(kullaniciKlasoru, dosyaAdi);
+    }
+
+    public String getDosyaYolu() {
+        return dosya.getAbsolutePath();
     }
 
     public void kaydet(Grup grup) {

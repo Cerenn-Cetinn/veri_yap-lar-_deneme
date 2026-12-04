@@ -10,6 +10,8 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
@@ -209,6 +211,17 @@ public class GorevTakipArayuzu extends JFrame {
         projeleriYenile();
         uyeleriYenile();
         tabloyuGuncelle(grup.getTumGorevler());
+
+        // Pencere kapanırken de verileri garanti olarak kaydet
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                grup.verileriKaydet();
+            }
+        });
+
+        lblDurumCubugu.setText("Kayıt dosyası: " + grup.getKayitDosyaYolu()
+                + " (" + grup.gorevSayisi() + " görev yüklendi)");
     }
 
     private void projeleriYenile() {

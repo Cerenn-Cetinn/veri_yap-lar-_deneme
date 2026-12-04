@@ -44,6 +44,14 @@ public class Grup {
         }
     }
 
+    public void verileriKaydet() {
+        otomatikKaydet();
+    }
+
+    public String getKayitDosyaYolu() {
+        return (veriDeposu != null) ? veriDeposu.getDosyaYolu() : "Bağlı değil";
+    }
+
     private void otomatikKaydet() {
         if (!yuklemeModu && veriDeposu != null) {
             veriDeposu.kaydet(this);

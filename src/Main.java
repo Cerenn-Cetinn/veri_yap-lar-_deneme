@@ -8,8 +8,8 @@ public class Main {
     public static void main(String[] args) {
         Grup sistem = new Grup("Öğrenci Proje Grubu");
 
-        // Kalıcı veri dosyasını bağla ve önceki kayıtları otomatik yükle
-        VeriDeposu depo = new VeriDeposu("veriler.txt");
+        // Kalıcı veri dosyasını kullanıcı klasörüne bağla ve önceki kayıtları otomatik yükle
+        VeriDeposu depo = new VeriDeposu("vy006_gorev_takip_veriler.txt");
         sistem.veriDeposuBagla(depo);
 
         SwingUtilities.invokeLater(() -> {

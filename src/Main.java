@@ -1,4 +1,5 @@
 import model.Grup;
+import storage.VeriDeposu;
 import ui.GorevTakipArayuzu;
 
 import javax.swing.*;
@@ -6,6 +7,10 @@ import javax.swing.*;
 public class Main {
     public static void main(String[] args) {
         Grup sistem = new Grup("Öğrenci Proje Grubu");
+
+        // Kalıcı veri dosyasını bağla ve önceki kayıtları otomatik yükle
+        VeriDeposu depo = new VeriDeposu("veriler.txt");
+        sistem.veriDeposuBagla(depo);
 
         SwingUtilities.invokeLater(() -> {
             GorevTakipArayuzu arayuz = new GorevTakipArayuzu(sistem);

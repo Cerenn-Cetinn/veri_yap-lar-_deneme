@@ -5,10 +5,10 @@ import model.GorevDurumu;
 public class UndoStack {
 
     public static class IslemKaydi {
-        public final int gorevNo;
-        public final String gorevAdi;
-        public final GorevDurumu eskiDurum;
-        public final GorevDurumu yeniDurum;
+        public int gorevNo;
+        public String gorevAdi;
+        public GorevDurumu eskiDurum;
+        public GorevDurumu yeniDurum;
 
         public IslemKaydi(int gorevNo, String gorevAdi, GorevDurumu eskiDurum, GorevDurumu yeniDurum) {
             this.gorevNo = gorevNo;
@@ -31,9 +31,9 @@ public class UndoStack {
     private int size = 0;
 
     public void push(IslemKaydi kayit) {
-        Node newNode = new Node(kayit);
-        newNode.next = top;
-        top = newNode;
+        Node yeni = new Node(kayit);
+        yeni.next = top;
+        top = yeni;
         size++;
     }
 
@@ -45,42 +45,21 @@ public class UndoStack {
         return data;
     }
 
-    public IslemKaydi peek() {
-        return isEmpty() ? null : top.kayit;
-    }
-
-    // Silinen bir göreve ait tüm geçersiz işlem geçmişini yığından temizler
-    public int gorevGecmisiniTemizle(int gorevNo) {
-        int silinenSayisi = 0;
+    // Silinen goreve ait eski kayitlari yigindan temizler
+    public void gorevGecmisiniTemizle(int gorevNo) {
         while (top != null && top.kayit.gorevNo == gorevNo) {
             top = top.next;
             size--;
-            silinenSayisi++;
         }
-
         Node gecici = top;
         while (gecici != null && gecici.next != null) {
             if (gecici.next.kayit.gorevNo == gorevNo) {
                 gecici.next = gecici.next.next;
                 size--;
-                silinenSayisi++;
             } else {
                 gecici = gecici.next;
             }
         }
-        return silinenSayisi;
-    }
-
-    // Kalıcı kayıt için yığını alttan üste doğru dizi olarak döndürür
-    public IslemKaydi[] tumKayitlarAlttanUste() {
-        IslemKaydi[] dizi = new IslemKaydi[size];
-        int indeks = size - 1;
-        Node gecici = top;
-        while (gecici != null && indeks >= 0) {
-            dizi[indeks--] = gecici.kayit;
-            gecici = gecici.next;
-        }
-        return dizi;
     }
 
     public boolean isEmpty() {

@@ -11,48 +11,32 @@ import storage.VeriDeposu;
 import java.time.LocalDate;
 
 public class Grup {
-    private final String grupAdi;
     private int projeNoSayac = 0;
     private int gorevNoSayac = 0;
     private int uyeNoSayac = 0;
 
-    // 4 temel veri yapısı (hazır koleksiyon kütüphanesi kullanılmadan)
     private final GorevLinkedList gorevListesi = new GorevLinkedList();
     private final GorevHashTablosu gorevHashTablosu = new GorevHashTablosu();
     private final TaskPriorityQueue oncelikKuyrugu = new TaskPriorityQueue();
     private final UndoStack undoStack = new UndoStack();
 
-    // Projeler ve üyeler için kendi dinamik dizilerimiz
     private Proje[] projeler = new Proje[10];
     private int projeSayisi = 0;
 
     private GrupUyesi[] uyeler = new GrupUyesi[10];
     private int uyeSayisi = 0;
 
-    // Kalıcı dosya depolama
     private VeriDeposu veriDeposu;
     private boolean yuklemeModu = false;
 
-    public Grup(String grupAdi) {
-        this.grupAdi = grupAdi;
-    }
-
     public void veriDeposuBagla(VeriDeposu depo) {
         this.veriDeposu = depo;
-        if (this.veriDeposu != null) {
-            this.veriDeposu.yukle(this);
+        if (depo != null) {
+            depo.yukle(this);
         }
     }
 
     public void verileriKaydet() {
-        otomatikKaydet();
-    }
-
-    public String getKayitDosyaYolu() {
-        return (veriDeposu != null) ? veriDeposu.getDosyaYolu() : "Bağlı değil";
-    }
-
-    private void otomatikKaydet() {
         if (!yuklemeModu && veriDeposu != null) {
             veriDeposu.kaydet(this);
         }
@@ -66,63 +50,54 @@ public class Grup {
     public int getUyeNoSayac() { return uyeNoSayac; }
     public int getGorevNoSayac() { return gorevNoSayac; }
 
-    public void sayaclariAyarla(int projeSayac, int uyeSayac, int gorevSayac) {
-        this.projeNoSayac = projeSayac;
-        this.uyeNoSayac = uyeSayac;
-        this.gorevNoSayac = gorevSayac;
+    public void sayaclariAyarla(int p, int u, int g) {
+        this.projeNoSayac = p;
+        this.uyeNoSayac = u;
+        this.gorevNoSayac = g;
     }
 
-    public IslemKaydi[] getUndoKayitlariAlttanUste() {
-        return undoStack.tumKayitlarAlttanUste();
-    }
-
-    public String getGrupAdi() {
-        return grupAdi;
-    }
-
-    // --- DOSYADAN YÜKLEME METOTLARI ---
-    public void projeYukle(int projeNo, String projeAdi, ProjeDurumu durum) {
-        if (projeSayisi >= projeler.length) {
-            Proje[] yeniDizi = new Proje[projeler.length * 2];
-            for (int i = 0; i < projeSayisi; i++) {
-                yeniDizi[i] = projeler[i];
-            }
-            projeler = yeniDizi;
-        }
-        Proje p = new Proje(projeNo, projeAdi);
+    public void projeYukle(int no, String ad, ProjeDurumu durum) {
+        projeKapasiteKontrol();
+        Proje p = new Proje(no, ad);
         p.setProjeDurumu(durum);
         projeler[projeSayisi++] = p;
-        if (projeNo > projeNoSayac) projeNoSayac = projeNo;
+        if (no > projeNoSayac) projeNoSayac = no;
     }
 
-    public void uyeYukle(int uyeNo, String uyeAdi) {
-        if (uyeSayisi >= uyeler.length) {
-            GrupUyesi[] yeniDizi = new GrupUyesi[uyeler.length * 2];
-            for (int i = 0; i < uyeSayisi; i++) {
-                yeniDizi[i] = uyeler[i];
-            }
-            uyeler = yeniDizi;
-        }
-        uyeler[uyeSayisi++] = new GrupUyesi(uyeNo, uyeAdi);
-        if (uyeNo > uyeNoSayac) uyeNoSayac = uyeNo;
+    public void uyeYukle(int no, String ad) {
+        uyeKapasiteKontrol();
+        uyeler[uyeSayisi++] = new GrupUyesi(no, ad);
+        if (no > uyeNoSayac) uyeNoSayac = no;
     }
 
-    public void gorevYukle(int gorevNo, int projeNo, String gorevAdi, String aciklama,
-                           LocalDate teslimTarihi, GorevDurumu durum, int oncelik, int sorumluNo) {
+    public void gorevYukle(int gorevNo, int projeNo, String ad, String aciklama,
+                           LocalDate tarih, GorevDurumu durum, int oncelik, int sorumluNo) {
         Proje p = projeBul(projeNo);
         GrupUyesi u = uyeBul(sorumluNo);
-        Gorev g = new Gorev(gorevNo, p, gorevAdi, aciklama, teslimTarihi, durum, oncelik, u);
+        Gorev g = new Gorev(gorevNo, p, ad, aciklama, tarih, durum, oncelik, u);
         gorevListesi.ekle(g);
         gorevHashTablosu.ekle(g);
-        if (g.getGorevDurumu() != GorevDurumu.TAMAMLANDI) {
+        if (durum != GorevDurumu.TAMAMLANDI) {
             oncelikKuyrugu.insert(g);
         }
         if (gorevNo > gorevNoSayac) gorevNoSayac = gorevNo;
         projeOzetiniGuncelle(p);
     }
 
-    public void undoYukle(int gorevNo, String gorevAdi, GorevDurumu eskiDurum, GorevDurumu yeniDurum) {
-        undoStack.push(new IslemKaydi(gorevNo, gorevAdi, eskiDurum, yeniDurum));
+    private void projeKapasiteKontrol() {
+        if (projeSayisi >= projeler.length) {
+            Proje[] yeni = new Proje[projeler.length * 2];
+            for (int i = 0; i < projeSayisi; i++) yeni[i] = projeler[i];
+            projeler = yeni;
+        }
+    }
+
+    private void uyeKapasiteKontrol() {
+        if (uyeSayisi >= uyeler.length) {
+            GrupUyesi[] yeni = new GrupUyesi[uyeler.length * 2];
+            for (int i = 0; i < uyeSayisi; i++) yeni[i] = uyeler[i];
+            uyeler = yeni;
+        }
     }
 
     private Proje projeBul(int projeNo) {
@@ -139,57 +114,41 @@ public class Grup {
         return null;
     }
 
-    // --- PROJE İŞLEMLERİ ---
     public Proje projeEkle(String projeAdi) {
-        if (projeSayisi >= projeler.length) {
-            Proje[] yeniDizi = new Proje[projeler.length * 2];
-            for (int i = 0; i < projeSayisi; i++) {
-                yeniDizi[i] = projeler[i];
-            }
-            projeler = yeniDizi;
-        }
+        projeKapasiteKontrol();
         projeNoSayac++;
         Proje yeni = new Proje(projeNoSayac, projeAdi);
         projeler[projeSayisi++] = yeni;
-        otomatikKaydet();
+        verileriKaydet();
         return yeni;
     }
 
     public Proje[] getProjeler() {
-        Proje[] kopya = new Proje[projeSayisi];
-        for (int i = 0; i < projeSayisi; i++) {
-            kopya[i] = projeler[i];
-        }
-        return kopya;
+        Proje[] sonuc = new Proje[projeSayisi];
+        for (int i = 0; i < projeSayisi; i++) sonuc[i] = projeler[i];
+        return sonuc;
     }
 
     public void projeOzetiniGuncelle(Proje proje) {
         if (proje == null) return;
-        Gorev[] projeGorevleri = gorevHashTablosu.projeyeGoreAra(proje.getProjeNo());
-        if (projeGorevleri.length == 0) {
+        Gorev[] liste = gorevHashTablosu.projeyeGoreAra(proje.getProjeNo());
+        if (liste.length == 0) {
             proje.setProjeDurumu(ProjeDurumu.YAPILACAK);
             return;
         }
-
         int tamamlanan = 0;
         int devamEden = 0;
-        for (int i = 0; i < projeGorevleri.length; i++) {
-            GorevDurumu d = projeGorevleri[i].getGorevDurumu();
-            if (d == GorevDurumu.TAMAMLANDI) tamamlanan++;
-            else if (d == GorevDurumu.DEVAM_EDIYOR) devamEden++;
+        for (int i = 0; i < liste.length; i++) {
+            if (liste[i].getGorevDurumu() == GorevDurumu.TAMAMLANDI) tamamlanan++;
+            else if (liste[i].getGorevDurumu() == GorevDurumu.DEVAM_EDIYOR) devamEden++;
         }
-
-        if (tamamlanan == projeGorevleri.length) {
-            proje.setProjeDurumu(ProjeDurumu.TAMAMLANDI);
-        } else if (tamamlanan > 0 || devamEden > 0) {
-            proje.setProjeDurumu(ProjeDurumu.DEVAM_EDIYOR);
-        } else {
-            proje.setProjeDurumu(ProjeDurumu.YAPILACAK);
-        }
+        if (tamamlanan == liste.length) proje.setProjeDurumu(ProjeDurumu.TAMAMLANDI);
+        else if (tamamlanan > 0 || devamEden > 0) proje.setProjeDurumu(ProjeDurumu.DEVAM_EDIYOR);
+        else proje.setProjeDurumu(ProjeDurumu.YAPILACAK);
     }
 
     public String projeOzetiMetni(Proje proje) {
-        if (proje == null) return "Seçili proje yok.";
+        if (proje == null) return "Secili proje yok";
         projeOzetiniGuncelle(proje);
         Gorev[] liste = gorevHashTablosu.projeyeGoreAra(proje.getProjeNo());
         int yapilacak = 0, devam = 0, tamam = 0, geciken = 0;
@@ -197,30 +156,23 @@ public class Grup {
             Gorev g = liste[i];
             if (g.getGorevDurumu() == GorevDurumu.YAPILACAK) yapilacak++;
             else if (g.getGorevDurumu() == GorevDurumu.DEVAM_EDIYOR) devam++;
-            else if (g.getGorevDurumu() == GorevDurumu.TAMAMLANDI) tamam++;
+            else tamam++;
             if (g.gecikmisMi()) geciken++;
         }
-        return String.format("%s [%s] | Toplam: %d | Yapılacak: %d | Devam Ediyor: %d | Tamamlandı: %d | Geciken: %d",
-                proje.getProjeAdi(), proje.getProjeDurumu(), liste.length, yapilacak, devam, tamam, geciken);
+        return proje.getProjeAdi() + " (" + proje.getProjeDurumu() + ") | Toplam: " + liste.length
+                + " | Yapılacak: " + yapilacak + " | Devam Ediyor: " + devam
+                + " | Tamamlandı: " + tamam + " | Geciken: " + geciken;
     }
 
-    // --- ÜYE İŞLEMLERİ ---
     public GrupUyesi uyeEkle(String uyeAdi) {
-        if (uyeSayisi >= uyeler.length) {
-            GrupUyesi[] yeniDizi = new GrupUyesi[uyeler.length * 2];
-            for (int i = 0; i < uyeSayisi; i++) {
-                yeniDizi[i] = uyeler[i];
-            }
-            uyeler = yeniDizi;
-        }
+        uyeKapasiteKontrol();
         uyeNoSayac++;
-        GrupUyesi yeniUye = new GrupUyesi(uyeNoSayac, uyeAdi);
-        uyeler[uyeSayisi++] = yeniUye;
-        otomatikKaydet();
-        return yeniUye;
+        GrupUyesi yeni = new GrupUyesi(uyeNoSayac, uyeAdi);
+        uyeler[uyeSayisi++] = yeni;
+        verileriKaydet();
+        return yeni;
     }
 
-    // Kural: Yalnızca görevi bulunmayan üye kaldırılabilir
     public boolean uyeSil(int uyeNo) {
         if (gorevHashTablosu.uyeyeGoreAra(uyeNo).length > 0) {
             return false;
@@ -230,9 +182,8 @@ public class Grup {
                 for (int j = i; j < uyeSayisi - 1; j++) {
                     uyeler[j] = uyeler[j + 1];
                 }
-                uyeler[uyeSayisi - 1] = null;
-                uyeSayisi--;
-                otomatikKaydet();
+                uyeler[--uyeSayisi] = null;
+                verileriKaydet();
                 return true;
             }
         }
@@ -240,34 +191,26 @@ public class Grup {
     }
 
     public GrupUyesi[] getUyeler() {
-        GrupUyesi[] kopya = new GrupUyesi[uyeSayisi];
-        for (int i = 0; i < uyeSayisi; i++) {
-            kopya[i] = uyeler[i];
-        }
-        return kopya;
+        GrupUyesi[] sonuc = new GrupUyesi[uyeSayisi];
+        for (int i = 0; i < uyeSayisi; i++) sonuc[i] = uyeler[i];
+        return sonuc;
     }
 
-    // --- GÖREV KAYDETME ---
-    public Gorev gorevEkle(Proje proje, String gorevAdi, String aciklama,
-                           LocalDate teslimTarihi, GorevDurumu durum,
-                           int oncelik, GrupUyesi sorumlu) {
-        if (proje == null || sorumlu == null) {
-            return null;
-        }
+    public Gorev gorevEkle(Proje proje, String ad, String aciklama,
+                           LocalDate tarih, GorevDurumu durum, int oncelik, GrupUyesi sorumlu) {
+        if (proje == null || sorumlu == null) return null;
         gorevNoSayac++;
-        Gorev yeni = new Gorev(gorevNoSayac, proje, gorevAdi, aciklama, teslimTarihi, durum, oncelik, sorumlu);
-
+        Gorev yeni = new Gorev(gorevNoSayac, proje, ad, aciklama, tarih, durum, oncelik, sorumlu);
         gorevListesi.ekle(yeni);
         gorevHashTablosu.ekle(yeni);
-        if (yeni.getGorevDurumu() != GorevDurumu.TAMAMLANDI) {
+        if (durum != GorevDurumu.TAMAMLANDI) {
             oncelikKuyrugu.insert(yeni);
         }
         projeOzetiniGuncelle(proje);
-        otomatikKaydet();
+        verileriKaydet();
         return yeni;
     }
 
-    // --- GÖREV VE GEÇERSİZ İŞLEM GEÇMİŞİNİ SİLME ---
     public Gorev gorevSil(int gorevNo) {
         Gorev silinen = gorevListesi.sil(gorevNo);
         if (silinen != null) {
@@ -275,119 +218,62 @@ public class Grup {
             oncelikKuyrugu.removeByGorevNo(gorevNo);
             undoStack.gorevGecmisiniTemizle(gorevNo);
             projeOzetiniGuncelle(silinen.getProje());
-            otomatikKaydet();
+            verileriKaydet();
         }
         return silinen;
     }
 
-    // --- GÖREV GÜNCELLEME (Açıklama, Sorumlu, Öncelik, Teslim Tarihi, Durum) ---
-    public boolean gorevBilgileriniGuncelle(int gorevNo, String yeniAciklama,
-                                             GrupUyesi yeniSorumlu, int yeniOncelik,
-                                             LocalDate yeniTeslimTarihi, GorevDurumu yeniDurum) {
-        Gorev gorev = gorevHashTablosu.ara(gorevNo);
-        if (gorev == null || yeniSorumlu == null) return false;
+    public boolean gorevBilgileriniGuncelle(int gorevNo, String aciklama, GrupUyesi sorumlu,
+                                             int oncelik, LocalDate tarih, GorevDurumu yeniDurum) {
+        Gorev g = gorevHashTablosu.ara(gorevNo);
+        if (g == null || sorumlu == null) return false;
 
-        GorevDurumu eskiDurum = gorev.getGorevDurumu();
-
-        gorev.setAciklama(yeniAciklama);
-        gorev.setSorumlu(yeniSorumlu);
-        gorev.setOncelik(yeniOncelik);
-        gorev.setTeslimTarihi(yeniTeslimTarihi);
-        gorev.gorevGuncelle(yeniDurum);
+        GorevDurumu eskiDurum = g.getGorevDurumu();
+        g.setAciklama(aciklama);
+        g.setSorumlu(sorumlu);
+        g.setOncelik(oncelik);
+        g.setTeslimTarihi(tarih);
+        g.gorevGuncelle(yeniDurum);
 
         oncelikKuyrugu.removeByGorevNo(gorevNo);
         if (yeniDurum != GorevDurumu.TAMAMLANDI) {
-            oncelikKuyrugu.insert(gorev);
+            oncelikKuyrugu.insert(g);
         }
 
         if (eskiDurum != yeniDurum) {
-            undoStack.push(new IslemKaydi(gorevNo, gorev.getGorevAdi(), eskiDurum, yeniDurum));
+            undoStack.push(new IslemKaydi(gorevNo, g.getGorevAdi(), eskiDurum, yeniDurum));
         }
 
-        projeOzetiniGuncelle(gorev.getProje());
-        otomatikKaydet();
+        projeOzetiniGuncelle(g.getProje());
+        verileriKaydet();
         return true;
     }
 
-    public boolean gorevDurumuGuncelle(int gorevNo, GorevDurumu yeniDurum) {
-        Gorev gorev = gorevHashTablosu.ara(gorevNo);
-        if (gorev == null) return false;
-        return gorevBilgileriniGuncelle(
-                gorevNo,
-                gorev.getAciklama(),
-                gorev.getSorumlu(),
-                gorev.getOncelik(),
-                gorev.getTeslimTarihi(),
-                yeniDurum
-        );
-    }
-
-    // --- GERİ ALMA (STACK) ---
     public String geriAl() {
         while (!undoStack.isEmpty()) {
             IslemKaydi kayit = undoStack.pop();
-            Gorev gorev = gorevHashTablosu.ara(kayit.gorevNo);
-            if (gorev == null) {
-                continue;
-            }
+            Gorev g = gorevHashTablosu.ara(kayit.gorevNo);
+            if (g == null) continue;
 
-            gorev.gorevGuncelle(kayit.eskiDurum);
-            oncelikKuyrugu.removeByGorevNo(gorev.getGorevNo());
+            g.gorevGuncelle(kayit.eskiDurum);
+            oncelikKuyrugu.removeByGorevNo(g.getGorevNo());
             if (kayit.eskiDurum != GorevDurumu.TAMAMLANDI) {
-                oncelikKuyrugu.insert(gorev);
+                oncelikKuyrugu.insert(g);
             }
-            projeOzetiniGuncelle(gorev.getProje());
-            otomatikKaydet();
-
-            return String.format("Geri alındı: #%d %s (%s -> %s) — Proje özeti güncellendi.",
-                    gorev.getGorevNo(), gorev.getGorevAdi(), kayit.yeniDurum, kayit.eskiDurum);
+            projeOzetiniGuncelle(g.getProje());
+            verileriKaydet();
+            return "Geri alındı: #" + g.getGorevNo() + " (" + kayit.yeniDurum + " -> " + kayit.eskiDurum + ")";
         }
         return null;
     }
 
-    // --- SORGULAMA ---
-    public Gorev gorevAra(int gorevNo) {
-        return gorevHashTablosu.ara(gorevNo);
-    }
-
-    public Gorev[] projeyeGoreGorevler(int projeNo) {
-        return gorevHashTablosu.projeyeGoreAra(projeNo);
-    }
-
-    public Gorev[] uyeyeGoreGorevler(int uyeNo) {
-        return gorevHashTablosu.uyeyeGoreAra(uyeNo);
-    }
-
-    public Gorev[] durumaGoreGorevler(GorevDurumu durum) {
-        return gorevHashTablosu.durumaGoreAra(durum);
-    }
-
-    public Gorev[] gecikenGorevler() {
-        return gorevHashTablosu.gecikenGorevleriAra();
-    }
-
-    // --- SIRALAMA ---
-    public Gorev[] onceligeGoreSirala() {
-        return TaskPriorityQueue.sirala(gorevListesi.tumGorevler(), SiralamaKriteri.ONCELIK);
-    }
-
-    public Gorev[] teslimTarihineGoreSirala() {
-        return TaskPriorityQueue.sirala(gorevListesi.tumGorevler(), SiralamaKriteri.TESLIM_TARIHI);
-    }
-
-    public Gorev enAcilGorev() {
-        return oncelikKuyrugu.peek();
-    }
-
-    public Gorev[] getTumGorevler() {
-        return gorevListesi.tumGorevler();
-    }
-
-    public int gorevSayisi() {
-        return gorevListesi.getBoyut();
-    }
-
-    public int undoSayisi() {
-        return undoStack.getSize();
-    }
+    public Gorev gorevAra(int gorevNo) { return gorevHashTablosu.ara(gorevNo); }
+    public Gorev[] projeyeGoreGorevler(int projeNo) { return gorevHashTablosu.projeyeGoreAra(projeNo); }
+    public Gorev[] uyeyeGoreGorevler(int uyeNo) { return gorevHashTablosu.uyeyeGoreAra(uyeNo); }
+    public Gorev[] durumaGoreGorevler(GorevDurumu durum) { return gorevHashTablosu.durumaGoreAra(durum); }
+    public Gorev[] gecikenGorevler() { return gorevHashTablosu.gecikenGorevleriAra(); }
+    public Gorev[] onceligeGoreSirala() { return TaskPriorityQueue.sirala(gorevListesi.tumGorevler(), SiralamaKriteri.ONCELIK); }
+    public Gorev[] teslimTarihineGoreSirala() { return TaskPriorityQueue.sirala(gorevListesi.tumGorevler(), SiralamaKriteri.TESLIM_TARIHI); }
+    public Gorev[] getTumGorevler() { return gorevListesi.tumGorevler(); }
+    public int gorevSayisi() { return gorevListesi.getBoyut(); }
 }

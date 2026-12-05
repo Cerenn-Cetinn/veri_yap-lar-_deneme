@@ -3,6 +3,7 @@ package storage;
 import model.Gorev;
 import model.GorevDurumu;
 import model.Grup;
+import model.GrupSorumlusu;
 import model.GrupUyesi;
 import model.Proje;
 import model.ProjeDurumu;
@@ -21,10 +22,6 @@ public class VeriDeposu {
         this.dosya = new File(System.getProperty("user.home"), dosyaAdi);
     }
 
-    public String getDosyaYolu() {
-        return dosya.getAbsolutePath();
-    }
-
     private String temizle(String s) {
         if (s == null) return "";
         return s.replace(";", ",").replace("\n", " ").replace("\r", "");
@@ -32,7 +29,8 @@ public class VeriDeposu {
 
     public void kaydet(Grup grup) {
         try (FileWriter fw = new FileWriter(dosya, StandardCharsets.UTF_8)) {
-            fw.write("SAYAC;" + grup.getProjeNoSayac() + ";" + grup.getUyeNoSayac() + ";" + grup.getGorevNoSayac() + "\n");
+            fw.write("SAYAC;" + grup.getProjeNoSayac() + ";" + grup.getUyeNoSayac() + ";"
+                    + grup.getSorumluNoSayac() + ";" + grup.getGorevNoSayac() + "\n");
 
             for (Proje p : grup.getProjeler()) {
                 fw.write("PROJE;" + p.getProjeNo() + ";" + temizle(p.getProjeAdi()) + ";" + p.getProjeDurumu().name() + "\n");
@@ -42,13 +40,18 @@ public class VeriDeposu {
                 fw.write("UYE;" + u.getUyeNo() + ";" + temizle(u.getUyeAdi()) + "\n");
             }
 
+            for (GrupSorumlusu s : grup.getSorumlular()) {
+                fw.write("SORUMLU;" + s.getSorumluNo() + ";" + temizle(s.getSorumluAdi()) + "\n");
+            }
+
             for (Gorev g : grup.getTumGorevler()) {
                 int pNo = (g.getProje() != null) ? g.getProje().getProjeNo() : -1;
-                int uNo = (g.getSorumlu() != null) ? g.getSorumlu().getUyeNo() : -1;
+                int uNo = (g.getEkipUyesi() != null) ? g.getEkipUyesi().getUyeNo() : -1;
+                int sNo = (g.getSorumlu() != null) ? g.getSorumlu().getSorumluNo() : -1;
                 fw.write("GOREV;" + g.getGorevNo() + ";" + pNo + ";"
                         + temizle(g.getGorevAdi()) + ";" + temizle(g.getAciklama()) + ";"
                         + g.getTeslimTarihi() + ";" + g.getGorevDurumu().name() + ";"
-                        + g.getOncelik() + ";" + uNo + "\n");
+                        + g.getOncelik() + ";" + uNo + ";" + sNo + "\n");
             }
         } catch (IOException e) {
             System.out.println("Kaydetme hatasi: " + e.getMessage());
@@ -65,13 +68,20 @@ public class VeriDeposu {
                 if (satir.isEmpty()) continue;
 
                 String[] p = satir.split(";", -1);
-                if (p[0].equals("SAYAC")) {
-                    grup.sayaclariAyarla(Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
-                } else if (p[0].equals("PROJE")) {
+                if (p[0].equals("SAYAC") && p.length >= 5) {
+                    grup.sayaclariAyarla(
+                            Integer.parseInt(p[1]),
+                            Integer.parseInt(p[2]),
+                            Integer.parseInt(p[3]),
+                            Integer.parseInt(p[4])
+                    );
+                } else if (p[0].equals("PROJE") && p.length >= 4) {
                     grup.projeYukle(Integer.parseInt(p[1]), p[2], ProjeDurumu.valueOf(p[3]));
-                } else if (p[0].equals("UYE")) {
+                } else if (p[0].equals("UYE") && p.length >= 3) {
                     grup.uyeYukle(Integer.parseInt(p[1]), p[2]);
-                } else if (p[0].equals("GOREV")) {
+                } else if (p[0].equals("SORUMLU") && p.length >= 3) {
+                    grup.sorumluYukle(Integer.parseInt(p[1]), p[2]);
+                } else if (p[0].equals("GOREV") && p.length >= 10) {
                     grup.gorevYukle(
                             Integer.parseInt(p[1]),
                             Integer.parseInt(p[2]),
@@ -80,7 +90,8 @@ public class VeriDeposu {
                             LocalDate.parse(p[5]),
                             GorevDurumu.valueOf(p[6]),
                             Integer.parseInt(p[7]),
-                            Integer.parseInt(p[8])
+                            Integer.parseInt(p[8]),
+                            Integer.parseInt(p[9])
                     );
                 }
             }

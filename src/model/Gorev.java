@@ -10,11 +10,12 @@ public class Gorev {
     public LocalDate teslimTarihi;
     public GorevDurumu gorevDurumu;
     public int oncelik; // 1 = Yüksek, 2 = Orta, 3 = Düşük
-    public GrupUyesi sorumlu;
+    public GrupUyesi ekipUyesi;
+    public GrupSorumlusu sorumlu;
 
     public Gorev(int gorevNo, Proje proje, String gorevAdi, String aciklama,
                  LocalDate teslimTarihi, GorevDurumu gorevDurumu,
-                 int oncelik, GrupUyesi sorumlu) {
+                 int oncelik, GrupUyesi ekipUyesi, GrupSorumlusu sorumlu) {
         this.gorevNo = gorevNo;
         this.proje = proje;
         this.gorevAdi = gorevAdi;
@@ -22,6 +23,7 @@ public class Gorev {
         this.teslimTarihi = teslimTarihi;
         this.gorevDurumu = (gorevDurumu != null) ? gorevDurumu : GorevDurumu.YAPILACAK;
         this.oncelik = oncelik;
+        this.ekipUyesi = ekipUyesi;
         this.sorumlu = sorumlu;
     }
 
@@ -35,11 +37,17 @@ public class Gorev {
                 && teslimTarihi.isBefore(LocalDate.now());
     }
 
+    // Tarihi geçmiş ve tamamlanmamış görevde Yapılacak/Devam Ediyor yerine Gecikti yazar
+    public String getGosterimDurumu() {
+        if (gecikmisMi()) {
+            return "Gecikti";
+        }
+        return gorevDurumu.getEtiket();
+    }
+
     public int getGorevNo() { return gorevNo; }
     public Proje getProje() { return proje; }
-    public void setProje(Proje proje) { this.proje = proje; }
     public String getGorevAdi() { return gorevAdi; }
-    public void setGorevAdi(String gorevAdi) { this.gorevAdi = gorevAdi; }
     public String getAciklama() { return aciklama; }
     public void setAciklama(String aciklama) { this.aciklama = aciklama; }
     public LocalDate getTeslimTarihi() { return teslimTarihi; }
@@ -47,24 +55,14 @@ public class Gorev {
     public GorevDurumu getGorevDurumu() { return gorevDurumu; }
     public int getOncelik() { return oncelik; }
     public void setOncelik(int oncelik) { this.oncelik = oncelik; }
-    public GrupUyesi getSorumlu() { return sorumlu; }
-    public void setSorumlu(GrupUyesi sorumlu) { this.sorumlu = sorumlu; }
+    public GrupUyesi getEkipUyesi() { return ekipUyesi; }
+    public void setEkipUyesi(GrupUyesi ekipUyesi) { this.ekipUyesi = ekipUyesi; }
+    public GrupSorumlusu getSorumlu() { return sorumlu; }
+    public void setSorumlu(GrupSorumlusu sorumlu) { this.sorumlu = sorumlu; }
 
     public String getOncelikMetni() {
-        switch (oncelik) {
-            case 1: return "1 - Yüksek";
-            case 2: return "2 - Orta";
-            case 3: return "3 - Düşük";
-            default: return String.valueOf(oncelik);
-        }
-    }
-
-    @Override
-    public String toString() {
-        String projeAdi = (proje != null) ? proje.getProjeAdi() : "-";
-        String sorumluAdi = (sorumlu != null) ? sorumlu.getUyeAdi() : "Atanmadı";
-        String gecikme = gecikmisMi() ? " [GECİKTİ]" : "";
-        return String.format("#%d | Proje: %s | %s (%s) | Sorumlu: %s | Öncelik: %s | Teslim: %s | Durum: %s%s",
-                gorevNo, projeAdi, gorevAdi, aciklama, sorumluAdi, getOncelikMetni(), teslimTarihi, gorevDurumu, gecikme);
+        if (oncelik == 1) return "1 - Yüksek";
+        if (oncelik == 2) return "2 - Orta";
+        return "3 - Düşük";
     }
 }

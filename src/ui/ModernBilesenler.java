@@ -266,6 +266,12 @@ public class ModernBilesenler {
 
         cmb.setUI(new BasicComboBoxUI() {
             @Override
+            public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) {
+                g.setColor(bg);
+                g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+            }
+
+            @Override
             protected JButton createArrowButton() {
                 JButton ok = new JButton() {
                     @Override
@@ -295,8 +301,12 @@ public class ModernBilesenler {
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean sel, boolean foc) {
                 super.getListCellRendererComponent(list, value, index, sel, foc);
                 setFont(FONT_KUCUK);
+                setOpaque(true);
                 setBorder(new EmptyBorder(6, 10, 6, 10));
-                if (sel) {
+                if (index == -1) {
+                    setBackground(bg);
+                    setForeground(fg);
+                } else if (sel) {
                     setBackground(MAVI);
                     setForeground(Color.WHITE);
                 } else {

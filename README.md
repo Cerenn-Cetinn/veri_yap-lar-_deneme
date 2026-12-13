@@ -1,4 +1,4 @@
-# Öğrenci Proje ve Görev Takip Sistemi
+# Öğrenci Proje ve Görev Takip Sistemi (JavaFX Sürümü)
 
 ## Proje Genel Tanımı
 
@@ -18,7 +18,7 @@ Bir proje grubunun görevlerini sorumlu, öncelik ve teslim tarihiyle takip eden
 ## Kullanılan Teknolojiler
 
 1. Dil: Java
-2. Arayüz: Java Swing
+2. Arayüz: JavaFX + CSS
 3. Sürüm Kontrolü: GitHub
 
 ---
@@ -36,11 +36,12 @@ Bir proje grubunun görevlerini sorumlu, öncelik ve teslim tarihiyle takip eden
 
 ```text
 veri_yap-lar-_deneme/
+├── pom.xml
 ├── src/
 │   ├── model/           # Gorev, Proje, Grup, GrupUyesi, GrupSorumlusu, durum enumları
 │   ├── datastructures/  # GorevLinkedList, GorevHashTablosu, TaskPriorityQueue, UndoStack
 │   ├── storage/         # VeriDeposu (kalıcı dosya kaydı)
-│   ├── ui/              # GorevTakipArayuzu (Java Swing arayüzü)
+│   ├── ui/              # GorevTakipFX (JavaFX arayüzü) ve style.css
 │   └── Main.java        # Çalıştırma dosyası
 ├── README.md
 └── .gitignore
@@ -48,7 +49,14 @@ veri_yap-lar-_deneme/
 
 ## Çalıştırma
 
+### 1) Maven ile (IntelliJ IDEA / VS Code)
 ```bash
-javac -encoding UTF-8 -d out src/model/*.java src/datastructures/*.java src/storage/*.java src/ui/*.java src/Main.java
-java -cp out Main
+mvn javafx:run
+```
+
+### 2) JavaFX SDK ile (Terminal)
+JavaFX SDK (`openjfx.io`) indirdikten sonra:
+```bash
+javac --module-path "C:\javafx-sdk\lib" --add-modules javafx.controls -encoding UTF-8 -d out src/model/*.java src/datastructures/*.java src/storage/*.java src/ui/*.java src/Main.java
+java --module-path "C:\javafx-sdk\lib" --add-modules javafx.controls -cp out Main
 ```

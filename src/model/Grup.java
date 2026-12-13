@@ -257,11 +257,22 @@ public class Grup {
         return sonuc;
     }
 
+    private int uygunGorevNoBul() {
+        int no = 1;
+        while (gorevHashTablosu.ara(no) != null) {
+            no++;
+        }
+        if (no > gorevNoSayac) {
+            gorevNoSayac = no;
+        }
+        return no;
+    }
+
     public Gorev gorevEkle(Proje proje, String ad, String aciklama, LocalDate tarih,
                            GorevDurumu durum, int oncelik, GrupUyesi ekipUyesi, GrupSorumlusu sorumlu) {
         if (proje == null || ekipUyesi == null || sorumlu == null) return null;
-        gorevNoSayac++;
-        Gorev yeni = new Gorev(gorevNoSayac, proje, ad, aciklama, tarih, durum, oncelik, ekipUyesi, sorumlu);
+        int yeniNo = uygunGorevNoBul();
+        Gorev yeni = new Gorev(yeniNo, proje, ad, aciklama, tarih, durum, oncelik, ekipUyesi, sorumlu);
         gorevListesi.ekle(yeni);
         gorevHashTablosu.ekle(yeni);
         if (durum != GorevDurumu.TAMAMLANDI) {

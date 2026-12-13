@@ -197,10 +197,21 @@ public class Grup {
                 + " | Tamamlandı: " + tamam + " | Geciken: " + geciken;
     }
 
+    private int uygunUyeNoBul() {
+        int no = 1;
+        while (uyeBul(no) != null) {
+            no++;
+        }
+        if (no > uyeNoSayac) {
+            uyeNoSayac = no;
+        }
+        return no;
+    }
+
     public GrupUyesi uyeEkle(String uyeAdi) {
         uyeKapasiteKontrol();
-        uyeNoSayac++;
-        GrupUyesi yeni = new GrupUyesi(uyeNoSayac, uyeAdi);
+        int yeniNo = uygunUyeNoBul();
+        GrupUyesi yeni = new GrupUyesi(yeniNo, uyeAdi);
         uyeler[uyeSayisi++] = yeni;
         verileriKaydet();
         return yeni;
@@ -227,10 +238,21 @@ public class Grup {
         return sonuc;
     }
 
+    private int uygunSorumluNoBul() {
+        int no = 1;
+        while (sorumluBul(no) != null) {
+            no++;
+        }
+        if (no > sorumluNoSayac) {
+            sorumluNoSayac = no;
+        }
+        return no;
+    }
+
     public GrupSorumlusu sorumluEkle(String sorumluAdi) {
         sorumluKapasiteKontrol();
-        sorumluNoSayac++;
-        GrupSorumlusu yeni = new GrupSorumlusu(sorumluNoSayac, sorumluAdi);
+        int yeniNo = uygunSorumluNoBul();
+        GrupSorumlusu yeni = new GrupSorumlusu(yeniNo, sorumluAdi);
         sorumlular[sorumluSayisi++] = yeni;
         verileriKaydet();
         return yeni;

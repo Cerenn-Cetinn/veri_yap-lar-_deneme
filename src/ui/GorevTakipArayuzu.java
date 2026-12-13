@@ -6,7 +6,11 @@ import model.Grup;
 import model.GrupSorumlusu;
 import model.GrupUyesi;
 import model.Proje;
+import ui.ModernBilesenler.IlerlemeCubugu;
 import ui.ModernBilesenler.KartPanel;
+import ui.ModernBilesenler.ModernButon;
+import ui.ModernBilesenler.ModernTextField;
+import ui.ModernBilesenler.RozetEtiketi;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -18,93 +22,84 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.time.LocalDate;
 
 import static ui.ModernBilesenler.*;
 
 public class GorevTakipArayuzu extends JFrame {
     private final Grup grup;
+    private Gorev[] aktifListe = new Gorev[0];
+
     private final DefaultTableModel tabloModeli;
     private final JTable tablo;
+    private final CardLayout gorunumLayout = new CardLayout();
+    private final JPanel gorunumKapsayici = new JPanel(gorunumLayout);
+    private final JPanel kanbanPanel = new JPanel(new GridLayout(1, 4, 14, 0));
 
     private final JComboBox<Proje> cmbProje = new JComboBox<>();
     private final JComboBox<GrupUyesi> cmbUye = new JComboBox<>();
     private final JComboBox<GrupSorumlusu> cmbSorumlu = new JComboBox<>();
     private final JComboBox<GorevDurumu> cmbDurum = new JComboBox<>(GorevDurumu.values());
-    private final JTextField txtAramaNo = modernTextField(6);
+    private final ModernTextField txtAramaNo = new ModernTextField(8, "Görev No...");
 
-    private final JLabel lblAktifProje = new JLabel("Tüm Projeler");
+    private final JLabel lblSayfaBaslik = new JLabel("Tüm Görevler");
+    private final JLabel lblAktifProje = new JLabel("Proje seçilmedi");
+    private final JLabel lblIlerlemeYuzde = new JLabel("%0");
+    private final IlerlemeCubugu ilerlemeCubugu = new IlerlemeCubugu();
+
     private final JLabel lblToplamSayi = new JLabel("0");
     private final JLabel lblDevamSayi = new JLabel("0");
     private final JLabel lblTamamSayi = new JLabel("0");
     private final JLabel lblGecikenSayi = new JLabel("0");
     private final JLabel lblBilgi = new JLabel("Hazır.");
 
+    private ModernButon btnTabloGorunum;
+    private ModernButon btnKanbanGorunum;
+    private boolean kanbanAktif = false;
+
     public GorevTakipArayuzu(Grup grup) {
         this.grup = grup;
 
         setTitle("Öğrenci Proje ve Görev Takip Sistemi");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1240, 740);
-        setMinimumSize(new Dimension(1020, 620));
+        setSize(1300, 780);
+        setMinimumSize(new Dimension(1080, 660));
         setLocationRelativeTo(null);
         getContentPane().setBackground(ARKA_PLAN);
         setLayout(new BorderLayout());
 
-        comboStille(cmbProje);
-        comboStille(cmbUye);
-        comboStille(cmbSorumlu);
-        comboStille(cmbDurum);
+        modernCombo(cmbProje, true);
+        modernCombo(cmbUye, true);
+        modernCombo(cmbSorumlu, true);
+        modernCombo(cmbDurum, true);
 
         add(solMenuOlustur(), BorderLayout.WEST);
 
-        // Ana sağ içerik alanı
+        // Sağ ana çalışma alanı
         JPanel anaAlan = new JPanel(new BorderLayout(0, 14));
         anaAlan.setBackground(ARKA_PLAN);
-        anaAlan.setBorder(new EmptyBorder(18, 20, 14, 20));
+        anaAlan.setBorder(new EmptyBorder(20, 24, 14, 24));
 
-        // Üst kısım: Başlık + 4 özet kartı + işlem çubuğu
+        // Üst blok: Başlık + görünüm seçici + 4 kart + araç çubuğu
         JPanel ustBlok = new JPanel();
         ustBlok.setLayout(new BoxLayout(ustBlok, BoxLayout.Y_AXIS));
         ustBlok.setOpaque(false);
 
-        JPanel baslikSatiri = new JPanel(new BorderLayout());
-        baslikSatiri.setOpaque(false);
-        JLabel lblSayfaBaslik = new JLabel("Görev Yönetimi");
-        lblSayfaBaslik.setFont(new Font("Segoe UI", Font.BOLD, 20));
-        lblSayfaBaslik.setForeground(METIN_KOYU);
-        lblAktifProje.setFont(FONT_NORMAL);
-        lblAktifProje.setForeground(METIN_GRIMSI);
-        baslikSatiri.add(lblSayfaBaslik, BorderLayout.WEST);
-        baslikSatiri.add(lblAktifProje, BorderLayout.EAST);
-        baslikSatiri.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-
-        JPanel kartlarSatiri = new JPanel(new GridLayout(1, 4, 12, 0));
-        kartlarSatiri.setOpaque(false);
-        kartlarSatiri.setMaximumSize(new Dimension(Integer.MAX_VALUE, 84));
-        kartlarSatiri.add(ozetKartiOlustur("Toplam Görev", lblToplamSayi, METIN_KOYU, GRIMSI_BG));
-        kartlarSatiri.add(ozetKartiOlustur("Devam Ediyor", lblDevamSayi, MAVI, MAVI_ACIK));
-        kartlarSatiri.add(ozetKartiOlustur("Tamamlandı", lblTamamSayi, YESIL, YESIL_ACIK));
-        kartlarSatiri.add(ozetKartiOlustur("Geciken", lblGecikenSayi, KIRMIZI, KIRMIZI_ACIK));
-
-        ustBlok.add(baslikSatiri);
-        ustBlok.add(Box.createVerticalStrut(12));
-        ustBlok.add(kartlarSatiri);
+        ustBlok.add(ustBaslikOlustur());
+        ustBlok.add(Box.createVerticalStrut(14));
+        ustBlok.add(kartlarSatiriOlustur());
         ustBlok.add(Box.createVerticalStrut(14));
         ustBlok.add(aracCubuguOlustur());
 
         anaAlan.add(ustBlok, BorderLayout.NORTH);
 
-        // Tablo kartı
-        String[] kolonlar = {"No", "Proje", "Görev Adı", "Açıklama", "Ekip Üyesi", "Sorumlu", "Öncelik", "Teslim Tarihi", "Durum"};
+        // Görünüm 1: Modern Tablo
+        String[] kolonlar = {"No", "Proje", "Görev Adı", "Açıklama", "Ekip Üyesi", "Sorumlu", "Öncelik", "Teslim", "Durum"};
         tabloModeli = new DefaultTableModel(kolonlar, 0) {
             @Override
             public boolean isCellEditable(int r, int c) { return false; }
         };
         tablo = new JTable(tabloModeli);
         tabloStille();
-
-        // Çift tıklama ile hızlı güncelleme
         tablo.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -115,19 +110,29 @@ public class GorevTakipArayuzu extends JFrame {
         });
 
         KartPanel tabloKarti = new KartPanel(new BorderLayout());
-        tabloKarti.setBorder(new EmptyBorder(6, 6, 6, 6));
-        JScrollPane scroll = new JScrollPane(tablo);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getViewport().setBackground(Color.WHITE);
-        tabloKarti.add(scroll, BorderLayout.CENTER);
+        tabloKarti.setBorder(new EmptyBorder(8, 8, 8, 8));
+        JScrollPane tabloScroll = new JScrollPane(tablo);
+        tabloScroll.getViewport().setBackground(Color.WHITE);
+        inceScrollStille(tabloScroll);
+        tabloKarti.add(tabloScroll, BorderLayout.CENTER);
 
-        anaAlan.add(tabloKarti, BorderLayout.CENTER);
+        // Görünüm 2: Modern 4 Sütunlu Kanban Panosu
+        kanbanPanel.setOpaque(false);
+        JScrollPane kanbanScroll = new JScrollPane(kanbanPanel);
+        kanbanScroll.getViewport().setBackground(ARKA_PLAN);
+        inceScrollStille(kanbanScroll);
 
-        // Alt bilgi satırı
+        gorunumKapsayici.setOpaque(false);
+        gorunumKapsayici.add(tabloKarti, "TABLO");
+        gorunumKapsayici.add(kanbanScroll, "KANBAN");
+
+        anaAlan.add(gorunumKapsayici, BorderLayout.CENTER);
+
+        // Alt durum çubuğu
         JPanel altBar = new JPanel(new BorderLayout());
         altBar.setOpaque(false);
         lblBilgi.setFont(FONT_KUCUK);
-        lblBilgi.setForeground(METIN_GRIMSI);
+        lblBilgi.setForeground(METIN_ORTA);
         altBar.add(lblBilgi, BorderLayout.WEST);
         anaAlan.add(altBar, BorderLayout.SOUTH);
 
@@ -141,210 +146,153 @@ public class GorevTakipArayuzu extends JFrame {
         });
 
         comboYenile();
-        tabloyuYenile(grup.getTumGorevler());
-        lblBilgi.setText("Yüklenen görev sayısı: " + grup.gorevSayisi() + "  (Düzenlemek için satıra çift tıklayabilirsiniz)");
+        listeyiGoster(grup.getTumGorevler(), "Tüm Görevler");
+        lblBilgi.setText("Yüklenen görev sayısı: " + grup.gorevSayisi() + "  •  Düzenlemek için göreve çift tıklayın");
     }
 
-    private JPanel solMenuOlustur() {
+    private JPanel ustBaslikOlustur() {
+        JPanel bar = new JPanel(new BorderLayout(12, 0));
+        bar.setOpaque(false);
+        bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
+
         JPanel sol = new JPanel();
         sol.setLayout(new BoxLayout(sol, BoxLayout.Y_AXIS));
-        sol.setBackground(Color.WHITE);
-        sol.setPreferredSize(new Dimension(265, 0));
-        sol.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 0, 1, KENARLIK),
-                new EmptyBorder(18, 16, 16, 16)
-        ));
+        sol.setOpaque(false);
 
-        JLabel lblUygulama = new JLabel("Öğrenci Proje & Görev");
-        lblUygulama.setFont(FONT_BASLIK);
-        lblUygulama.setForeground(METIN_KOYU);
-        lblUygulama.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblSayfaBaslik.setFont(FONT_BASLIK);
+        lblSayfaBaslik.setForeground(METIN_KOYU);
 
-        JLabel lblAlt = new JLabel("Takip Sistemi");
-        lblAlt.setFont(FONT_KUCUK);
-        lblAlt.setForeground(METIN_GRIMSI);
-        lblAlt.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel altSatir = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        altSatir.setOpaque(false);
+        lblAktifProje.setFont(FONT_KUCUK);
+        lblAktifProje.setForeground(METIN_ORTA);
+        lblIlerlemeYuzde.setFont(FONT_KUCUK_KALIN);
+        lblIlerlemeYuzde.setForeground(MAVI);
+        altSatir.add(lblAktifProje);
+        altSatir.add(ilerlemeCubugu);
+        altSatir.add(lblIlerlemeYuzde);
 
-        sol.add(lblUygulama);
-        sol.add(lblAlt);
-        sol.add(Box.createVerticalStrut(18));
+        sol.add(lblSayfaBaslik);
+        sol.add(Box.createVerticalStrut(2));
+        sol.add(altSatir);
 
-        // Proje yönetimi
-        sol.add(bolumEtiketi("PROJE"));
-        sol.add(Box.createVerticalStrut(5));
-        cmbProje.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        cmbProje.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cmbProje.addActionListener(e -> ozetGuncelle());
-        sol.add(cmbProje);
-        sol.add(Box.createVerticalStrut(6));
+        JPanel sag = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+        sag.setOpaque(false);
 
-        JButton btnProjeEkle = ikincilButon("+ Yeni Proje");
-        btnProjeEkle.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        btnProjeEkle.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnProjeEkle.addActionListener(e -> projeEkle());
-        sol.add(btnProjeEkle);
-        sol.add(Box.createVerticalStrut(16));
+        btnTabloGorunum = new ModernButon("Tablo", MAVI, MAVI_HOVER, Color.WHITE, null, 9);
+        btnKanbanGorunum = ikincilButon("Kanban Panosu");
+        btnTabloGorunum.addActionListener(e -> gorunumDegistir(false));
+        btnKanbanGorunum.addActionListener(e -> gorunumDegistir(true));
 
-        // Ekip üyesi yönetimi
-        sol.add(bolumEtiketi("EKİP ÜYESİ"));
-        sol.add(Box.createVerticalStrut(5));
-        cmbUye.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        cmbUye.setAlignmentX(Component.LEFT_ALIGNMENT);
-        sol.add(cmbUye);
-        sol.add(Box.createVerticalStrut(6));
+        ModernButon btnYeni = birincilButon("+ Yeni Görev");
+        btnYeni.addActionListener(e -> yeniGorevAc());
 
-        JPanel uyeButonlar = new JPanel(new GridLayout(1, 2, 6, 0));
-        uyeButonlar.setOpaque(false);
-        uyeButonlar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        uyeButonlar.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JButton btnUyeEkle = ikincilButon("+ Ekle");
-        btnUyeEkle.addActionListener(e -> uyeEkle());
-        JButton btnUyeSil = tehlikeButon("Sil");
-        btnUyeSil.addActionListener(e -> uyeSil());
-        uyeButonlar.add(btnUyeEkle);
-        uyeButonlar.add(btnUyeSil);
-        sol.add(uyeButonlar);
-        sol.add(Box.createVerticalStrut(16));
+        sag.add(btnTabloGorunum);
+        sag.add(btnKanbanGorunum);
+        sag.add(Box.createHorizontalStrut(6));
+        sag.add(btnYeni);
 
-        // Sorumlu yönetimi
-        sol.add(bolumEtiketi("SORUMLU"));
-        sol.add(Box.createVerticalStrut(5));
-        cmbSorumlu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        cmbSorumlu.setAlignmentX(Component.LEFT_ALIGNMENT);
-        sol.add(cmbSorumlu);
-        sol.add(Box.createVerticalStrut(6));
-
-        JPanel sorumluButonlar = new JPanel(new GridLayout(1, 2, 6, 0));
-        sorumluButonlar.setOpaque(false);
-        sorumluButonlar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        sorumluButonlar.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JButton btnSorumluEkle = ikincilButon("+ Ekle");
-        btnSorumluEkle.addActionListener(e -> sorumluEkle());
-        JButton btnSorumluSil = tehlikeButon("Sil");
-        btnSorumluSil.addActionListener(e -> sorumluSil());
-        sorumluButonlar.add(btnSorumluEkle);
-        sorumluButonlar.add(btnSorumluSil);
-        sol.add(sorumluButonlar);
-        sol.add(Box.createVerticalStrut(20));
-
-        // Filtreler
-        sol.add(bolumEtiketi("FİLTRELEME"));
-        sol.add(Box.createVerticalStrut(6));
-
-        sol.add(filtreButonu("Tüm Görevler", e -> {
-            tabloyuYenile(grup.getTumGorevler());
-            lblBilgi.setText("Tüm görevler listelendi.");
-        }));
-        sol.add(Box.createVerticalStrut(5));
-        sol.add(filtreButonu("Seçili Proje", e -> projeyeGore()));
-        sol.add(Box.createVerticalStrut(5));
-        sol.add(filtreButonu("Seçili Ekip Üyesi", e -> uyeyeGore()));
-        sol.add(Box.createVerticalStrut(5));
-        sol.add(filtreButonu("Seçili Sorumlu", e -> sorumluyaGore()));
-        sol.add(Box.createVerticalStrut(5));
-        sol.add(filtreButonu("Geciken Görevler", e -> {
-            tabloyuYenile(grup.gecikenGorevler());
-            lblBilgi.setText("Geciken görevler listelendi.");
-        }));
-        sol.add(Box.createVerticalStrut(10));
-
-        cmbDurum.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        cmbDurum.setAlignmentX(Component.LEFT_ALIGNMENT);
-        sol.add(cmbDurum);
-        sol.add(Box.createVerticalStrut(5));
-        sol.add(filtreButonu("Duruma Göre Filtrele", e -> durumaGore()));
-
-        sol.add(Box.createVerticalGlue());
-        return sol;
+        bar.add(sol, BorderLayout.WEST);
+        bar.add(sag, BorderLayout.EAST);
+        return bar;
     }
 
-    private JLabel bolumEtiketi(String metin) {
-        JLabel lbl = new JLabel(metin);
-        lbl.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        lbl.setForeground(METIN_GRIMSI);
-        lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return lbl;
+    private void gorunumDegistir(boolean kanban) {
+        kanbanAktif = kanban;
+        gorunumLayout.show(gorunumKapsayici, kanban ? "KANBAN" : "TABLO");
+        if (kanban) {
+            btnKanbanGorunum.renkGuncelle(MAVI, MAVI_HOVER, Color.WHITE, null);
+            btnTabloGorunum.renkGuncelle(Color.WHITE, GRIMSI_BG, METIN_KOYU, KENARLIK);
+            kanbanYenile();
+        } else {
+            btnTabloGorunum.renkGuncelle(MAVI, MAVI_HOVER, Color.WHITE, null);
+            btnKanbanGorunum.renkGuncelle(Color.WHITE, GRIMSI_BG, METIN_KOYU, KENARLIK);
+        }
     }
 
-    private JButton filtreButonu(String metin, java.awt.event.ActionListener aksiyon) {
-        JButton btn = ikincilButon(metin);
-        btn.setHorizontalAlignment(SwingConstants.LEFT);
-        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        btn.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btn.addActionListener(aksiyon);
-        return btn;
+    private JPanel kartlarSatiriOlustur() {
+        JPanel satir = new JPanel(new GridLayout(1, 4, 14, 0));
+        satir.setOpaque(false);
+        satir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
+        satir.add(kpiKarti("Toplam Görev", lblToplamSayi, METIN_KOYU, GRIMSI_BG));
+        satir.add(kpiKarti("Devam Ediyor", lblDevamSayi, MAVI, MAVI_ACIK));
+        satir.add(kpiKarti("Tamamlandı", lblTamamSayi, YESIL, YESIL_ACIK));
+        satir.add(kpiKarti("Geciken", lblGecikenSayi, KIRMIZI, KIRMIZI_ACIK));
+        return satir;
     }
 
-    private JPanel ozetKartiOlustur(String baslik, JLabel sayiEtiketi, Color vurgu, Color rozetBg) {
-        KartPanel kart = new KartPanel(new BorderLayout(8, 4));
-        kart.setBorder(new EmptyBorder(12, 16, 12, 16));
+    private JPanel kpiKarti(String baslik, JLabel sayi, Color vurgu, Color noktaBg) {
+        KartPanel kart = new KartPanel(new BorderLayout(10, 4));
+        kart.setBorder(new EmptyBorder(14, 18, 14, 18));
 
-        JLabel lblBaslik = new JLabel(baslik);
-        lblBaslik.setFont(FONT_KUCUK);
-        lblBaslik.setForeground(METIN_GRIMSI);
+        JLabel lblB = new JLabel(baslik);
+        lblB.setFont(FONT_KUCUK_KALIN);
+        lblB.setForeground(METIN_ORTA);
 
-        sayiEtiketi.setFont(FONT_SAYI);
-        sayiEtiketi.setForeground(vurgu);
+        sayi.setFont(FONT_SAYI);
+        sayi.setForeground(vurgu);
 
-        JPanel cubuk = new JPanel();
-        cubuk.setPreferredSize(new Dimension(4, 36));
-        cubuk.setBackground(vurgu);
+        JComponent nokta = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(noktaBg);
+                g2.fillOval(0, 4, 34, 34);
+                g2.setColor(vurgu);
+                g2.fillOval(11, 15, 12, 12);
+                g2.dispose();
+            }
+        };
+        nokta.setPreferredSize(new Dimension(38, 42));
 
-        JPanel metinPanel = new JPanel(new GridLayout(2, 1, 0, 2));
-        metinPanel.setOpaque(false);
-        metinPanel.add(lblBaslik);
-        metinPanel.add(sayiEtiketi);
+        JPanel metin = new JPanel(new GridLayout(2, 1, 0, 2));
+        metin.setOpaque(false);
+        metin.add(lblB);
+        metin.add(sayi);
 
-        kart.add(cubuk, BorderLayout.WEST);
-        kart.add(metinPanel, BorderLayout.CENTER);
+        kart.add(metin, BorderLayout.CENTER);
+        kart.add(nokta, BorderLayout.EAST);
         return kart;
     }
 
     private JPanel aracCubuguOlustur() {
         KartPanel bar = new KartPanel(new BorderLayout(10, 0));
-        bar.setBorder(new EmptyBorder(10, 12, 10, 12));
-        bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
+        bar.setBorder(new EmptyBorder(10, 14, 10, 14));
+        bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
 
         JPanel sol = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         sol.setOpaque(false);
 
-        JButton btnYeniGorev = birincilButon("+ Yeni Görev");
-        btnYeniGorev.addActionListener(e -> yeniGorevDialogAc());
-        sol.add(btnYeniGorev);
-
-        sol.add(Box.createHorizontalStrut(6));
-        txtAramaNo.setToolTipText("Görev No ile ara");
-        sol.add(new JLabel("No:"));
+        txtAramaNo.addActionListener(e -> noIleAra());
         sol.add(txtAramaNo);
-        JButton btnAra = ikincilButon("Ara");
+        ModernButon btnAra = ikincilButon("Ara");
         btnAra.addActionListener(e -> noIleAra());
         sol.add(btnAra);
 
-        JButton btnOncelik = ikincilButon("Önceliğe Göre");
+        sol.add(Box.createHorizontalStrut(6));
+        ModernButon btnOncelik = ikincilButon("Önceliğe Göre");
         btnOncelik.addActionListener(e -> {
-            tabloyuYenile(grup.onceligeGoreSirala());
+            listeyiGoster(grup.onceligeGoreSirala(), "Önceliğe Göre Sıralı");
             lblBilgi.setText("Görevler önceliğe göre sıralandı.");
         });
-        sol.add(btnOncelik);
-
-        JButton btnTarih = ikincilButon("Tarihe Göre");
+        ModernButon btnTarih = ikincilButon("Tarihe Göre");
         btnTarih.addActionListener(e -> {
-            tabloyuYenile(grup.teslimTarihineGoreSirala());
+            listeyiGoster(grup.teslimTarihineGoreSirala(), "Teslim Tarihine Göre Sıralı");
             lblBilgi.setText("Görevler teslim tarihine göre sıralandı.");
         });
+        sol.add(btnOncelik);
         sol.add(btnTarih);
 
         JPanel sag = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         sag.setOpaque(false);
-
-        JButton btnGuncelle = ikincilButon("Düzenle");
-        btnGuncelle.addActionListener(e -> gorevGuncelle());
-        JButton btnUndo = ikincilButon("Geri Al");
+        ModernButon btnDuzenle = ikincilButon("Düzenle");
+        btnDuzenle.addActionListener(e -> gorevGuncelle());
+        ModernButon btnUndo = ikincilButon("Geri Al");
         btnUndo.addActionListener(e -> geriAl());
-        JButton btnSil = tehlikeButon("Sil");
+        ModernButon btnSil = tehlikeButon("Sil");
         btnSil.addActionListener(e -> gorevSil());
-
-        sag.add(btnGuncelle);
+        sag.add(btnDuzenle);
         sag.add(btnUndo);
         sag.add(btnSil);
 
@@ -353,94 +301,327 @@ public class GorevTakipArayuzu extends JFrame {
         return bar;
     }
 
+    private JPanel solMenuOlustur() {
+        JPanel sol = new JPanel();
+        sol.setLayout(new BoxLayout(sol, BoxLayout.Y_AXIS));
+        sol.setBackground(MENU_BG);
+        sol.setPreferredSize(new Dimension(270, 0));
+        sol.setBorder(new EmptyBorder(20, 16, 16, 16));
+
+        // Logo ve uygulama başlığı
+        JPanel logoSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        logoSatiri.setOpaque(false);
+        logoSatiri.setAlignmentX(Component.LEFT_ALIGNMENT);
+        logoSatiri.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+
+        JComponent logoIkon = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(MAVI);
+                g2.fillRoundRect(0, 0, 34, 34, 10, 10);
+                g2.setColor(Color.WHITE);
+                g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.drawLine(10, 17, 15, 22);
+                g2.drawLine(15, 22, 24, 12);
+                g2.dispose();
+            }
+        };
+        logoIkon.setPreferredSize(new Dimension(34, 34));
+
+        JPanel baslikMetin = new JPanel(new GridLayout(2, 1));
+        baslikMetin.setOpaque(false);
+        JLabel l1 = new JLabel("Proje & Görev");
+        l1.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        l1.setForeground(MENU_METIN);
+        JLabel l2 = new JLabel("Takip Sistemi");
+        l2.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        l2.setForeground(MENU_ALT_METIN);
+        baslikMetin.add(l1);
+        baslikMetin.add(l2);
+
+        logoSatiri.add(logoIkon);
+        logoSatiri.add(baslikMetin);
+        sol.add(logoSatiri);
+        sol.add(Box.createVerticalStrut(20));
+
+        // Hızlı görünümler
+        sol.add(menuEtiketi("GÖRÜNÜMLER"));
+        sol.add(Box.createVerticalStrut(6));
+        sol.add(menuFiltreButonu("Tüm Görevler", e -> listeyiGoster(grup.getTumGorevler(), "Tüm Görevler")));
+        sol.add(Box.createVerticalStrut(4));
+        sol.add(menuFiltreButonu("Seçili Proje", e -> projeyeGore()));
+        sol.add(Box.createVerticalStrut(4));
+        sol.add(menuFiltreButonu("Seçili Ekip Üyesi", e -> uyeyeGore()));
+        sol.add(Box.createVerticalStrut(4));
+        sol.add(menuFiltreButonu("Seçili Sorumlu", e -> sorumluyaGore()));
+        sol.add(Box.createVerticalStrut(4));
+        sol.add(menuFiltreButonu("Geciken Görevler", e -> listeyiGoster(grup.gecikenGorevler(), "Geciken Görevler")));
+        sol.add(Box.createVerticalStrut(16));
+
+        // Proje yönetimi
+        sol.add(menuEtiketi("PROJE"));
+        sol.add(Box.createVerticalStrut(5));
+        cmbProje.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        cmbProje.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cmbProje.addActionListener(e -> ozetGuncelle());
+        sol.add(cmbProje);
+        sol.add(Box.createVerticalStrut(6));
+        ModernButon btnProjeEkle = koyuButon("+ Yeni Proje");
+        btnProjeEkle.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        btnProjeEkle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnProjeEkle.addActionListener(e -> projeEkle());
+        sol.add(btnProjeEkle);
+        sol.add(Box.createVerticalStrut(14));
+
+        // Ekip üyesi yönetimi
+        sol.add(menuEtiketi("EKİP ÜYESİ"));
+        sol.add(Box.createVerticalStrut(5));
+        cmbUye.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        cmbUye.setAlignmentX(Component.LEFT_ALIGNMENT);
+        sol.add(cmbUye);
+        sol.add(Box.createVerticalStrut(6));
+        JPanel uyeSatir = new JPanel(new GridLayout(1, 2, 6, 0));
+        uyeSatir.setOpaque(false);
+        uyeSatir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        uyeSatir.setAlignmentX(Component.LEFT_ALIGNMENT);
+        ModernButon btnUyeEkle = koyuButon("+ Ekle");
+        btnUyeEkle.addActionListener(e -> uyeEkle());
+        ModernButon btnUyeSil = koyuButon("Sil");
+        btnUyeSil.addActionListener(e -> uyeSil());
+        uyeSatir.add(btnUyeEkle);
+        uyeSatir.add(btnUyeSil);
+        sol.add(uyeSatir);
+        sol.add(Box.createVerticalStrut(14));
+
+        // Sorumlu yönetimi
+        sol.add(menuEtiketi("SORUMLU"));
+        sol.add(Box.createVerticalStrut(5));
+        cmbSorumlu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        cmbSorumlu.setAlignmentX(Component.LEFT_ALIGNMENT);
+        sol.add(cmbSorumlu);
+        sol.add(Box.createVerticalStrut(6));
+        JPanel sorumluSatir = new JPanel(new GridLayout(1, 2, 6, 0));
+        sorumluSatir.setOpaque(false);
+        sorumluSatir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        sorumluSatir.setAlignmentX(Component.LEFT_ALIGNMENT);
+        ModernButon btnSorumluEkle = koyuButon("+ Ekle");
+        btnSorumluEkle.addActionListener(e -> sorumluEkle());
+        ModernButon btnSorumluSil = koyuButon("Sil");
+        btnSorumluSil.addActionListener(e -> sorumluSil());
+        sorumluSatir.add(btnSorumluEkle);
+        sorumluSatir.add(btnSorumluSil);
+        sol.add(sorumluSatir);
+        sol.add(Box.createVerticalStrut(14));
+
+        // Duruma göre filtre
+        sol.add(menuEtiketi("DURUMA GÖRE FİLTRE"));
+        sol.add(Box.createVerticalStrut(5));
+        cmbDurum.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        cmbDurum.setAlignmentX(Component.LEFT_ALIGNMENT);
+        sol.add(cmbDurum);
+        sol.add(Box.createVerticalStrut(6));
+        ModernButon btnDurumFiltre = koyuButon("Filtrele");
+        btnDurumFiltre.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        btnDurumFiltre.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnDurumFiltre.addActionListener(e -> durumaGore());
+        sol.add(btnDurumFiltre);
+
+        sol.add(Box.createVerticalGlue());
+        return sol;
+    }
+
+    private JLabel menuEtiketi(String metin) {
+        JLabel l = new JLabel(metin);
+        l.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        l.setForeground(MENU_ALT_METIN);
+        l.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return l;
+    }
+
+    private ModernButon menuFiltreButonu(String metin, java.awt.event.ActionListener aksiyon) {
+        ModernButon b = new ModernButon(metin, MENU_BG, MENU_KART, MENU_METIN, null, 8);
+        b.setHorizontalAlignment(SwingConstants.LEFT);
+        b.setFont(FONT_KUCUK);
+        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        b.setAlignmentX(Component.LEFT_ALIGNMENT);
+        b.addActionListener(aksiyon);
+        return b;
+    }
+
     private void tabloStille() {
         tablo.setFont(FONT_NORMAL);
         tablo.setForeground(METIN_KOYU);
-        tablo.setRowHeight(36);
+        tablo.setRowHeight(44);
         tablo.setShowVerticalLines(false);
         tablo.setShowHorizontalLines(true);
-        tablo.setGridColor(new Color(238, 242, 247));
+        tablo.setGridColor(new Color(241, 245, 249));
         tablo.setIntercellSpacing(new Dimension(0, 1));
-        tablo.setSelectionBackground(new Color(224, 236, 255));
+        tablo.setSelectionBackground(new Color(239, 246, 255));
         tablo.setSelectionForeground(METIN_KOYU);
         tablo.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         JTableHeader header = tablo.getTableHeader();
-        header.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        header.setForeground(METIN_GRIMSI);
+        header.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        header.setForeground(METIN_ORTA);
         header.setBackground(new Color(248, 250, 252));
-        header.setPreferredSize(new Dimension(0, 36));
+        header.setPreferredSize(new Dimension(0, 38));
         header.setReorderingAllowed(false);
 
-        int[] genislikler = {45, 115, 145, 175, 115, 115, 95, 100, 105};
+        int[] genislikler = {48, 115, 150, 180, 115, 115, 98, 96, 116};
         for (int i = 0; i < genislikler.length; i++) {
             tablo.getColumnModel().getColumn(i).setPreferredWidth(genislikler[i]);
         }
 
-        // Genel hücre dolgusu
-        DefaultTableCellRenderer genelRenderer = new DefaultTableCellRenderer() {
+        DefaultTableCellRenderer genel = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
                 super.getTableCellRendererComponent(t, v, sel, foc, r, c);
                 setBorder(new EmptyBorder(0, 10, 0, 10));
-                if (!sel) {
-                    setBackground(r % 2 == 0 ? Color.WHITE : new Color(250, 251, 253));
-                }
-                setForeground(METIN_KOYU);
+                setBackground(sel ? new Color(239, 246, 255) : Color.WHITE);
+                setForeground(c == 0 ? METIN_ORTA : METIN_KOYU);
+                setFont(c == 2 ? FONT_KALIN : FONT_NORMAL);
                 return this;
             }
         };
         for (int i = 0; i < tablo.getColumnCount(); i++) {
-            tablo.getColumnModel().getColumn(i).setCellRenderer(genelRenderer);
+            tablo.getColumnModel().getColumn(i).setCellRenderer(genel);
         }
 
-        // Öncelik sütunu renklendirme
+        // Öncelik sütunu renkli nokta
         tablo.getColumnModel().getColumn(6).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
                 super.getTableCellRendererComponent(t, v, sel, foc, r, c);
                 setBorder(new EmptyBorder(0, 10, 0, 10));
-                if (!sel) setBackground(r % 2 == 0 ? Color.WHITE : new Color(250, 251, 253));
+                setBackground(sel ? new Color(239, 246, 255) : Color.WHITE);
                 String s = v != null ? v.toString() : "";
                 if (s.startsWith("1")) {
+                    setText("● Yüksek");
                     setForeground(KIRMIZI);
-                    setFont(new Font("Segoe UI", Font.BOLD, 12));
+                    setFont(FONT_KUCUK_KALIN);
                 } else if (s.startsWith("2")) {
+                    setText("● Orta");
                     setForeground(TURUNCU);
-                    setFont(new Font("Segoe UI", Font.BOLD, 12));
+                    setFont(FONT_KUCUK_KALIN);
                 } else {
-                    setForeground(METIN_GRIMSI);
+                    setText("● Düşük");
+                    setForeground(METIN_ORTA);
                     setFont(FONT_KUCUK);
                 }
                 return this;
             }
         });
 
-        // Durum sütunu rozet görünümü
-        tablo.getColumnModel().getColumn(8).setCellRenderer(new DefaultTableCellRenderer() {
+        // Durum sütunu gerçek yuvarlak hap rozet
+        tablo.getColumnModel().getColumn(8).setCellRenderer((t, v, sel, foc, r, c) -> {
+            JPanel hucre = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 8));
+            hucre.setBackground(sel ? new Color(239, 246, 255) : Color.WHITE);
+            String durum = v != null ? v.toString() : "";
+            hucre.add(durumRozeti(durum));
+            return hucre;
+        });
+    }
+
+    private RozetEtiketi durumRozeti(String durum) {
+        if ("Tamamlandı".equals(durum)) return new RozetEtiketi(durum, YESIL_ACIK, YESIL);
+        if ("Devam Ediyor".equals(durum)) return new RozetEtiketi(durum, MAVI_ACIK, MAVI);
+        if ("Gecikti".equals(durum)) return new RozetEtiketi(durum, KIRMIZI_ACIK, KIRMIZI);
+        return new RozetEtiketi(durum, GRIMSI_BG, METIN_ORTA);
+    }
+
+    private void kanbanYenile() {
+        kanbanPanel.removeAll();
+        kanbanPanel.add(kanbanSutunu("Yapılacak", METIN_ORTA, "Yapılacak"));
+        kanbanPanel.add(kanbanSutunu("Devam Ediyor", MAVI, "Devam Ediyor"));
+        kanbanPanel.add(kanbanSutunu("Tamamlandı", YESIL, "Tamamlandı"));
+        kanbanPanel.add(kanbanSutunu("Gecikti", KIRMIZI, "Gecikti"));
+        kanbanPanel.revalidate();
+        kanbanPanel.repaint();
+    }
+
+    private JPanel kanbanSutunu(String baslik, Color renk, String hedefDurum) {
+        JPanel sutun = new JPanel(new BorderLayout(0, 10));
+        sutun.setBackground(new Color(241, 245, 249));
+        sutun.setBorder(new EmptyBorder(12, 10, 12, 10));
+
+        int adet = 0;
+        for (Gorev g : aktifListe) {
+            if (hedefDurum.equals(g.getGosterimDurumu())) adet++;
+        }
+
+        JPanel ust = new JPanel(new BorderLayout());
+        ust.setOpaque(false);
+        JLabel lblB = new JLabel(baslik);
+        lblB.setFont(FONT_KALIN);
+        lblB.setForeground(renk);
+        RozetEtiketi sayac = new RozetEtiketi(String.valueOf(adet), Color.WHITE, renk);
+        ust.add(lblB, BorderLayout.WEST);
+        ust.add(sayac, BorderLayout.EAST);
+
+        JPanel kartlar = new JPanel();
+        kartlar.setLayout(new BoxLayout(kartlar, BoxLayout.Y_AXIS));
+        kartlar.setOpaque(false);
+
+        for (Gorev g : aktifListe) {
+            if (hedefDurum.equals(g.getGosterimDurumu())) {
+                kartlar.add(kanbanGorevKarti(g));
+                kartlar.add(Box.createVerticalStrut(8));
+            }
+        }
+        kartlar.add(Box.createVerticalGlue());
+
+        JScrollPane sp = new JScrollPane(kartlar);
+        sp.getViewport().setBackground(new Color(241, 245, 249));
+        inceScrollStille(sp);
+
+        sutun.add(ust, BorderLayout.NORTH);
+        sutun.add(sp, BorderLayout.CENTER);
+        return sutun;
+    }
+
+    private JPanel kanbanGorevKarti(Gorev g) {
+        KartPanel kart = new KartPanel(new BorderLayout(0, 6), 12, Color.WHITE, KENARLIK, true);
+        kart.setBorder(new EmptyBorder(10, 12, 10, 12));
+        kart.setMaximumSize(new Dimension(Integer.MAX_VALUE, 125));
+        kart.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        JPanel ust = new JPanel(new BorderLayout());
+        ust.setOpaque(false);
+        JLabel lblNo = new JLabel("#" + g.getGorevNo() + "  •  " + (g.getProje() != null ? g.getProje().getProjeAdi() : "-"));
+        lblNo.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblNo.setForeground(METIN_ORTA);
+
+        Color oncBg = g.getOncelik() == 1 ? KIRMIZI_ACIK : (g.getOncelik() == 2 ? TURUNCU_ACIK : GRIMSI_BG);
+        Color oncFg = g.getOncelik() == 1 ? KIRMIZI : (g.getOncelik() == 2 ? TURUNCU : METIN_ORTA);
+        String oncAd = g.getOncelik() == 1 ? "Yüksek" : (g.getOncelik() == 2 ? "Orta" : "Düşük");
+        ust.add(lblNo, BorderLayout.WEST);
+        ust.add(new RozetEtiketi(oncAd, oncBg, oncFg), BorderLayout.EAST);
+
+        JLabel lblAd = new JLabel(g.getGorevAdi());
+        lblAd.setFont(FONT_KALIN);
+        lblAd.setForeground(METIN_KOYU);
+
+        String uye = g.getEkipUyesi() != null ? g.getEkipUyesi().getUyeAdi() : "-";
+        String sorumlu = g.getSorumlu() != null ? g.getSorumlu().getSorumluAdi() : "-";
+        JLabel lblAlt = new JLabel("<html><font color='#64748B'>Üye: " + uye + " | Sorumlu: " + sorumlu + "<br>Teslim: " + g.getTeslimTarihi() + "</font></html>");
+        lblAlt.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+
+        kart.add(ust, BorderLayout.NORTH);
+        kart.add(lblAd, BorderLayout.CENTER);
+        kart.add(lblAlt, BorderLayout.SOUTH);
+
+        kart.addMouseListener(new MouseAdapter() {
             @Override
-            public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
-                JLabel lbl = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, r, c);
-                lbl.setHorizontalAlignment(SwingConstants.CENTER);
-                lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
-                String durum = v != null ? v.toString() : "";
-                if ("Tamamlandı".equals(durum)) {
-                    lbl.setBackground(YESIL_ACIK);
-                    lbl.setForeground(YESIL);
-                } else if ("Devam Ediyor".equals(durum)) {
-                    lbl.setBackground(MAVI_ACIK);
-                    lbl.setForeground(MAVI);
-                } else if ("Gecikti".equals(durum)) {
-                    lbl.setBackground(KIRMIZI_ACIK);
-                    lbl.setForeground(KIRMIZI);
-                } else {
-                    lbl.setBackground(GRIMSI_BG);
-                    lbl.setForeground(METIN_GRIMSI);
+            public void mouseClicked(MouseEvent e) {
+                if (GorevDialog.gorevDuzenleAc(GorevTakipArayuzu.this, grup, g)) {
+                    listeyiGoster(grup.getTumGorevler(), lblSayfaBaslik.getText());
+                    lblBilgi.setText("Görev #" + g.getGorevNo() + " güncellendi.");
                 }
-                lbl.setOpaque(true);
-                return lbl;
             }
         });
+        return kart;
     }
 
     private void comboYenile() {
@@ -460,7 +641,9 @@ public class GorevTakipArayuzu extends JFrame {
         if (seciliS != null) cmbSorumlu.setSelectedItem(seciliS);
     }
 
-    private void tabloyuYenile(Gorev[] liste) {
+    private void listeyiGoster(Gorev[] liste, String baslik) {
+        this.aktifListe = liste;
+        lblSayfaBaslik.setText(baslik);
         tabloModeli.setRowCount(0);
         for (Gorev g : liste) {
             tabloModeli.addRow(new Object[]{
@@ -477,6 +660,7 @@ public class GorevTakipArayuzu extends JFrame {
         }
         comboYenile();
         ozetGuncelle();
+        if (kanbanAktif) kanbanYenile();
     }
 
     private void ozetGuncelle() {
@@ -487,7 +671,7 @@ public class GorevTakipArayuzu extends JFrame {
             grup.projeOzetiniGuncelle(secili);
             lblAktifProje.setText("Seçili Proje: " + secili.getProjeAdi() + " (" + secili.getProjeDurumu() + ")");
         } else {
-            lblAktifProje.setText("Henüz proje seçilmedi");
+            lblAktifProje.setText("Genel Özet (Proje eklenmedi)");
         }
 
         int devam = 0, tamam = 0, geciken = 0;
@@ -501,12 +685,16 @@ public class GorevTakipArayuzu extends JFrame {
         lblDevamSayi.setText(String.valueOf(devam));
         lblTamamSayi.setText(String.valueOf(tamam));
         lblGecikenSayi.setText(String.valueOf(geciken));
+
+        int yuzde = (kaynak.length == 0) ? 0 : (tamam * 100 / kaynak.length);
+        ilerlemeCubugu.setYuzde(yuzde);
+        lblIlerlemeYuzde.setText("%" + yuzde);
     }
 
     private void projeEkle() {
-        String ad = JOptionPane.showInputDialog(this, "Yeni proje adı:");
-        if (ad != null && !ad.trim().isEmpty()) {
-            Proje yeni = grup.projeEkle(ad.trim());
+        String ad = GorevDialog.metinSor(this, "Yeni Proje", "Proje Adı", "Örn: Mobil Uygulama");
+        if (ad != null) {
+            Proje yeni = grup.projeEkle(ad);
             comboYenile();
             cmbProje.setSelectedItem(yeni);
             ozetGuncelle();
@@ -515,9 +703,9 @@ public class GorevTakipArayuzu extends JFrame {
     }
 
     private void uyeEkle() {
-        String ad = JOptionPane.showInputDialog(this, "Yeni ekip üyesi adı:");
-        if (ad != null && !ad.trim().isEmpty()) {
-            GrupUyesi yeni = grup.uyeEkle(ad.trim());
+        String ad = GorevDialog.metinSor(this, "Yeni Ekip Üyesi", "Ad Soyad", "Örn: Ahmet Yılmaz");
+        if (ad != null) {
+            GrupUyesi yeni = grup.uyeEkle(ad);
             comboYenile();
             cmbUye.setSelectedItem(yeni);
             lblBilgi.setText("Ekip üyesi eklendi: " + yeni.getUyeAdi());
@@ -528,7 +716,7 @@ public class GorevTakipArayuzu extends JFrame {
         GrupUyesi u = (GrupUyesi) cmbUye.getSelectedItem();
         if (u == null) return;
         if (!grup.uyeSil(u.getUyeNo())) {
-            JOptionPane.showMessageDialog(this, "Üzerinde görev bulunan ekip üyesi silinemez.");
+            GorevDialog.uyariGoster(this, "Üye Silinemedi", "Üzerinde atanmış görev bulunan ekip üyesi silinemez.");
         } else {
             comboYenile();
             lblBilgi.setText("Ekip üyesi silindi: " + u.getUyeAdi());
@@ -536,9 +724,9 @@ public class GorevTakipArayuzu extends JFrame {
     }
 
     private void sorumluEkle() {
-        String ad = JOptionPane.showInputDialog(this, "Yeni sorumlu adı:");
-        if (ad != null && !ad.trim().isEmpty()) {
-            GrupSorumlusu yeni = grup.sorumluEkle(ad.trim());
+        String ad = GorevDialog.metinSor(this, "Yeni Sorumlu", "Ad Soyad", "Örn: Ayşe Demir");
+        if (ad != null) {
+            GrupSorumlusu yeni = grup.sorumluEkle(ad);
             comboYenile();
             cmbSorumlu.setSelectedItem(yeni);
             lblBilgi.setText("Sorumlu eklendi: " + yeni.getSorumluAdi());
@@ -549,127 +737,50 @@ public class GorevTakipArayuzu extends JFrame {
         GrupSorumlusu s = (GrupSorumlusu) cmbSorumlu.getSelectedItem();
         if (s == null) return;
         if (!grup.sorumluSil(s.getSorumluNo())) {
-            JOptionPane.showMessageDialog(this, "Üzerinde görev bulunan sorumlu silinemez.");
+            GorevDialog.uyariGoster(this, "Sorumlu Silinemedi", "Üzerinde atanmış görev bulunan sorumlu silinemez.");
         } else {
             comboYenile();
             lblBilgi.setText("Sorumlu silindi: " + s.getSorumluAdi());
         }
     }
 
-    private void yeniGorevDialogAc() {
+    private void yeniGorevAc() {
         if (grup.getProjeler().length == 0 || grup.getUyeler().length == 0 || grup.getSorumlular().length == 0) {
-            JOptionPane.showMessageDialog(this, "Görev eklemek için sol menüden en az 1 Proje, 1 Ekip Üyesi ve 1 Sorumlu ekleyin.");
+            GorevDialog.uyariGoster(this, "Eksik Bilgi", "Görev oluşturmak için sol menüden en az 1 Proje, 1 Ekip Üyesi ve 1 Sorumlu ekleyin.");
             return;
         }
-
-        JComboBox<Proje> cbProje = new JComboBox<>(grup.getProjeler());
-        cbProje.setSelectedItem(cmbProje.getSelectedItem());
-        JTextField tfAd = modernTextField(18);
-        JTextField tfAciklama = modernTextField(18);
-        JComboBox<GrupUyesi> cbUye = new JComboBox<>(grup.getUyeler());
-        cbUye.setSelectedItem(cmbUye.getSelectedItem());
-        JComboBox<GrupSorumlusu> cbSorumlu = new JComboBox<>(grup.getSorumlular());
-        cbSorumlu.setSelectedItem(cmbSorumlu.getSelectedItem());
-        JComboBox<String> cbOncelik = new JComboBox<>(new String[]{"1 - Yüksek", "2 - Orta", "3 - Düşük"});
-        JTextField tfTarih = modernTextField(12);
-        tfTarih.setText(LocalDate.now().plusDays(7).toString());
-
-        JPanel panel = new JPanel(new GridLayout(7, 2, 8, 8));
-        panel.setBorder(new EmptyBorder(6, 4, 6, 4));
-        panel.add(new JLabel("Proje:")); panel.add(cbProje);
-        panel.add(new JLabel("Görev Adı:")); panel.add(tfAd);
-        panel.add(new JLabel("Açıklama:")); panel.add(tfAciklama);
-        panel.add(new JLabel("Ekip Üyesi:")); panel.add(cbUye);
-        panel.add(new JLabel("Sorumlu:")); panel.add(cbSorumlu);
-        panel.add(new JLabel("Öncelik:")); panel.add(cbOncelik);
-        panel.add(new JLabel("Teslim Tarihi (YYYY-AA-GG):")); panel.add(tfTarih);
-
-        if (JOptionPane.showConfirmDialog(this, panel, "Yeni Görev Oluştur", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
-            String ad = tfAd.getText().trim();
-            if (ad.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Görev adı boş bırakılamaz.");
-                return;
-            }
-            try {
-                LocalDate tarih = LocalDate.parse(tfTarih.getText().trim());
-                grup.gorevEkle(
-                        (Proje) cbProje.getSelectedItem(),
-                        ad,
-                        tfAciklama.getText().trim(),
-                        tarih,
-                        GorevDurumu.YAPILACAK,
-                        cbOncelik.getSelectedIndex() + 1,
-                        (GrupUyesi) cbUye.getSelectedItem(),
-                        (GrupSorumlusu) cbSorumlu.getSelectedItem()
-                );
-                tabloyuYenile(grup.getTumGorevler());
-                lblBilgi.setText("Yeni görev kaydedildi: " + ad);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Tarih formatı YYYY-AA-GG olmalıdır.");
-            }
+        if (GorevDialog.yeniGorevAc(this, grup,
+                (Proje) cmbProje.getSelectedItem(),
+                (GrupUyesi) cmbUye.getSelectedItem(),
+                (GrupSorumlusu) cmbSorumlu.getSelectedItem())) {
+            listeyiGoster(grup.getTumGorevler(), "Tüm Görevler");
+            lblBilgi.setText("Yeni görev kaydedildi.");
         }
     }
 
     private void gorevGuncelle() {
         int satir = tablo.getSelectedRow();
         if (satir == -1) {
-            JOptionPane.showMessageDialog(this, "Düzenlemek için tablodan bir görev seçin.");
+            GorevDialog.uyariGoster(this, "Görev Seçilmedi", "Düzenlemek için tablodan bir görev seçin veya Kanban kartına tıklayın.");
             return;
         }
         int no = (int) tabloModeli.getValueAt(satir, 0);
         Gorev g = grup.gorevAra(no);
-        if (g == null) return;
-
-        JTextField tfAciklama = modernTextField(18);
-        tfAciklama.setText(g.getAciklama());
-        JComboBox<GrupUyesi> cbUye = new JComboBox<>(grup.getUyeler());
-        cbUye.setSelectedItem(g.getEkipUyesi());
-        JComboBox<GrupSorumlusu> cbSorumlu = new JComboBox<>(grup.getSorumlular());
-        cbSorumlu.setSelectedItem(g.getSorumlu());
-        JComboBox<String> cbOncelik = new JComboBox<>(new String[]{"1 - Yüksek", "2 - Orta", "3 - Düşük"});
-        cbOncelik.setSelectedIndex(g.getOncelik() - 1);
-        JTextField tfTarih = modernTextField(12);
-        tfTarih.setText(g.getTeslimTarihi().toString());
-        JComboBox<GorevDurumu> cbDurum = new JComboBox<>(GorevDurumu.values());
-        cbDurum.setSelectedItem(g.getGorevDurumu());
-
-        JPanel panel = new JPanel(new GridLayout(6, 2, 8, 8));
-        panel.setBorder(new EmptyBorder(6, 4, 6, 4));
-        panel.add(new JLabel("Açıklama:")); panel.add(tfAciklama);
-        panel.add(new JLabel("Ekip Üyesi:")); panel.add(cbUye);
-        panel.add(new JLabel("Sorumlu:")); panel.add(cbSorumlu);
-        panel.add(new JLabel("Öncelik:")); panel.add(cbOncelik);
-        panel.add(new JLabel("Teslim Tarihi (YYYY-AA-GG):")); panel.add(tfTarih);
-        panel.add(new JLabel("Durum:")); panel.add(cbDurum);
-
-        if (JOptionPane.showConfirmDialog(this, panel, "Görev #" + no + " Düzenle", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
-            try {
-                grup.gorevBilgileriniGuncelle(
-                        no,
-                        tfAciklama.getText().trim(),
-                        (GrupUyesi) cbUye.getSelectedItem(),
-                        (GrupSorumlusu) cbSorumlu.getSelectedItem(),
-                        cbOncelik.getSelectedIndex() + 1,
-                        LocalDate.parse(tfTarih.getText().trim()),
-                        (GorevDurumu) cbDurum.getSelectedItem()
-                );
-                tabloyuYenile(grup.getTumGorevler());
-                lblBilgi.setText("Görev #" + no + " güncellendi.");
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Tarih formatı hatalı.");
-            }
+        if (g != null && GorevDialog.gorevDuzenleAc(this, grup, g)) {
+            listeyiGoster(grup.getTumGorevler(), lblSayfaBaslik.getText());
+            lblBilgi.setText("Görev #" + no + " güncellendi.");
         }
     }
 
     private void gorevSil() {
         int satir = tablo.getSelectedRow();
         if (satir == -1) {
-            JOptionPane.showMessageDialog(this, "Silmek için tablodan bir görev seçin.");
+            GorevDialog.uyariGoster(this, "Görev Seçilmedi", "Silmek için tablodan bir görev seçin.");
             return;
         }
         int no = (int) tabloModeli.getValueAt(satir, 0);
         if (grup.gorevSil(no) != null) {
-            tabloyuYenile(grup.getTumGorevler());
+            listeyiGoster(grup.getTumGorevler(), lblSayfaBaslik.getText());
             lblBilgi.setText("Görev #" + no + " ve eski işlem kayıtları silindi.");
         }
     }
@@ -677,57 +788,57 @@ public class GorevTakipArayuzu extends JFrame {
     private void geriAl() {
         String sonuc = grup.geriAl();
         if (sonuc == null) {
-            JOptionPane.showMessageDialog(this, "Geri alınacak durum değişikliği yok.");
+            GorevDialog.uyariGoster(this, "Geri Alınacak İşlem Yok", "Geri alınabilecek bir görev durumu değişikliği bulunmuyor.");
             return;
         }
-        tabloyuYenile(grup.getTumGorevler());
+        listeyiGoster(grup.getTumGorevler(), lblSayfaBaslik.getText());
         lblBilgi.setText(sonuc);
     }
 
     private void projeyeGore() {
         Proje p = (Proje) cmbProje.getSelectedItem();
         if (p == null) return;
-        tabloyuYenile(grup.projeyeGoreGorevler(p.getProjeNo()));
+        listeyiGoster(grup.projeyeGoreGorevler(p.getProjeNo()), "Proje: " + p.getProjeAdi());
         lblBilgi.setText(p.getProjeAdi() + " görevleri listelendi.");
     }
 
     private void noIleAra() {
         String s = txtAramaNo.getText().trim();
         if (s.isEmpty()) {
-            s = JOptionPane.showInputDialog(this, "Görev numarası:");
+            s = GorevDialog.metinSor(this, "Görev Ara", "Görev Numarası", "Örn: 1");
         }
         if (s == null || s.trim().isEmpty()) return;
         try {
             Gorev g = grup.gorevAra(Integer.parseInt(s.trim()));
             if (g != null) {
-                tabloyuYenile(new Gorev[]{g});
+                listeyiGoster(new Gorev[]{g}, "Arama Sonucu: #" + g.getGorevNo());
                 lblBilgi.setText("Görev #" + g.getGorevNo() + " bulundu.");
             } else {
-                JOptionPane.showMessageDialog(this, "Görev bulunamadı.");
+                GorevDialog.uyariGoster(this, "Bulunamadı", "#" + s.trim() + " numaralı görev bulunamadı.");
             }
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Geçerli bir sayı girin.");
+            GorevDialog.uyariGoster(this, "Geçersiz Giriş", "Lütfen geçerli bir görev numarası girin.");
         }
     }
 
     private void uyeyeGore() {
         GrupUyesi u = (GrupUyesi) cmbUye.getSelectedItem();
         if (u == null) return;
-        tabloyuYenile(grup.uyeyeGoreGorevler(u.getUyeNo()));
+        listeyiGoster(grup.uyeyeGoreGorevler(u.getUyeNo()), "Ekip Üyesi: " + u.getUyeAdi());
         lblBilgi.setText(u.getUyeAdi() + " görevleri listelendi.");
     }
 
     private void sorumluyaGore() {
         GrupSorumlusu s = (GrupSorumlusu) cmbSorumlu.getSelectedItem();
         if (s == null) return;
-        tabloyuYenile(grup.sorumluyaGoreGorevler(s.getSorumluNo()));
+        listeyiGoster(grup.sorumluyaGoreGorevler(s.getSorumluNo()), "Sorumlu: " + s.getSorumluAdi());
         lblBilgi.setText(s.getSorumluAdi() + " görevleri listelendi.");
     }
 
     private void durumaGore() {
         GorevDurumu d = (GorevDurumu) cmbDurum.getSelectedItem();
         if (d == null) return;
-        tabloyuYenile(grup.durumaGoreGorevler(d));
+        listeyiGoster(grup.durumaGoreGorevler(d), "Durum: " + d);
         lblBilgi.setText(d + " görevleri listelendi.");
     }
 }

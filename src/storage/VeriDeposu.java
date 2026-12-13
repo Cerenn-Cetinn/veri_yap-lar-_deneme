@@ -1,5 +1,6 @@
 package storage;
 
+import datastructures.UndoStack.IslemKaydi;
 import model.Gorev;
 import model.GorevDurumu;
 import model.Grup;
@@ -53,6 +54,11 @@ public class VeriDeposu {
                         + g.getTeslimTarihi() + ";" + g.getGorevDurumu().name() + ";"
                         + g.getOncelik() + ";" + uNo + ";" + sNo + "\n");
             }
+
+            for (IslemKaydi k : grup.getUndoKayitlariAlttanUste()) {
+                fw.write("UNDO;" + k.gorevNo + ";" + temizle(k.gorevAdi) + ";"
+                        + k.eskiDurum.name() + ";" + k.yeniDurum.name() + "\n");
+            }
         } catch (IOException e) {
             System.out.println("Kaydetme hatasi: " + e.getMessage());
         }
@@ -92,6 +98,13 @@ public class VeriDeposu {
                             Integer.parseInt(p[7]),
                             Integer.parseInt(p[8]),
                             Integer.parseInt(p[9])
+                    );
+                } else if (p[0].equals("UNDO") && p.length >= 5) {
+                    grup.undoYukle(
+                            Integer.parseInt(p[1]),
+                            p[2],
+                            GorevDurumu.valueOf(p[3]),
+                            GorevDurumu.valueOf(p[4])
                     );
                 }
             }

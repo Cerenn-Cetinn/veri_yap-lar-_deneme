@@ -62,6 +62,17 @@ public class UndoStack {
         }
     }
 
+    public IslemKaydi[] tumKayitlarAlttanUste() {
+        IslemKaydi[] dizi = new IslemKaydi[size];
+        int indeks = size - 1;
+        Node gecici = top;
+        while (gecici != null && indeks >= 0) {
+            dizi[indeks--] = gecici.kayit;
+            gecici = gecici.next;
+        }
+        return dizi;
+    }
+
     public boolean isEmpty() {
         return top == null;
     }

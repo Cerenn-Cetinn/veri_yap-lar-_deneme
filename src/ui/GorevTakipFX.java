@@ -52,6 +52,7 @@ public class GorevTakipFX extends Application {
 
     private Button btnTablo;
     private Button btnPano;
+    private Button btnUndo;
 
     @Override
     public void start(Stage stage) {
@@ -204,7 +205,7 @@ public class GorevTakipFX extends Application {
         });
 
         Button btnDuzenle = ikincilButon("Düzenle", this::gorevDuzenleSecili);
-        Button btnUndo = ikincilButon("Geri Al", this::geriAl);
+        btnUndo = ikincilButon("Geri Al (0)", this::geriAl);
         Button btnSil = new Button("Sil");
         btnSil.getStyleClass().add("btn-danger");
         btnSil.setOnAction(e -> gorevSil());
@@ -457,6 +458,7 @@ public class GorevTakipFX extends Application {
         aktifListe = liste;
         lblSayfaBaslik.setText(baslik);
         tablo.setItems(FXCollections.observableArrayList(liste));
+        tablo.refresh();
         comboYenile();
         ozetGuncelle();
         if (panoAktif) panoYenile();
@@ -488,6 +490,9 @@ public class GorevTakipFX extends Application {
         double oran = (kaynak.length == 0) ? 0.0 : ((double) tamam / kaynak.length);
         ilerleme.setProgress(oran);
         lblYuzde.setText("%" + (int) Math.round(oran * 100));
+        if (btnUndo != null) {
+            btnUndo.setText("Geri Al (" + grup.undoSayisi() + ")");
+        }
     }
 
     private Optional<String> metinSor(String baslik, String etiket) {

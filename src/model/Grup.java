@@ -82,6 +82,18 @@ public class Grup {
         if (no > sorumluNoSayac) sorumluNoSayac = no;
     }
 
+    public void undoYukle(int gorevNo, String gorevAdi, GorevDurumu eskiDurum, GorevDurumu yeniDurum) {
+        undoStack.push(new IslemKaydi(gorevNo, gorevAdi, eskiDurum, yeniDurum));
+    }
+
+    public IslemKaydi[] getUndoKayitlariAlttanUste() {
+        return undoStack.tumKayitlarAlttanUste();
+    }
+
+    public int undoSayisi() {
+        return undoStack.getSize();
+    }
+
     public void gorevYukle(int gorevNo, int projeNo, String ad, String aciklama,
                            LocalDate tarih, GorevDurumu durum, int oncelik, int uyeNo, int sorumluNo) {
         Proje p = projeBul(projeNo);

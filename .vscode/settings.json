@@ -1,0 +1,9 @@
+{
+  "java.project.sourcePaths": [
+    "src"
+  ],
+  "java.project.outputPath": "out",
+  "java.project.referencedLibraries": [
+    "C:/Users/Ceren/javafx-sdk/javafx-sdk-21.0.5/lib/**/*.jar"
+  ]
+}

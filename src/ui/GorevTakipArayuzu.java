@@ -180,7 +180,7 @@ public class GorevTakipArayuzu extends JFrame {
         sag.setOpaque(false);
 
         btnTabloGorunum = new ModernButon("Tablo", MAVI, MAVI_HOVER, Color.WHITE, null, 9);
-        btnKanbanGorunum = ikincilButon("Kanban Panosu");
+        btnKanbanGorunum = ikincilButon("Pano");
         btnTabloGorunum.addActionListener(e -> gorunumDegistir(false));
         btnKanbanGorunum.addActionListener(e -> gorunumDegistir(true));
 
@@ -761,7 +761,7 @@ public class GorevTakipArayuzu extends JFrame {
     private void gorevGuncelle() {
         int satir = tablo.getSelectedRow();
         if (satir == -1) {
-            GorevDialog.uyariGoster(this, "Görev Seçilmedi", "Düzenlemek için tablodan bir görev seçin veya Kanban kartına tıklayın.");
+            GorevDialog.uyariGoster(this, "Görev Seçilmedi", "Düzenlemek için tablodan bir görev seçin veya Pano kartına tıklayın.");
             return;
         }
         int no = (int) tabloModeli.getValueAt(satir, 0);

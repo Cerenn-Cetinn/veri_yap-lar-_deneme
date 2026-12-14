@@ -2,7 +2,7 @@
 
 ## Proje Genel Tanımı
 
-Bir proje grubunun görevlerini sorumlu, öncelik ve teslim tarihiyle takip eden bir uygulamadır. Görevler yapılacak, devam ediyor ve tamamlandı durumları arasında yönetilir.
+Bir proje grubunun görevlerini sorumlu, öncelik ve teslim tarihiyle takip eden bir uygulamadır. Görevler yapılacak, devam ediyor ve tamamlandı durumları arasında yönetilir; teslim tarihi geçmiş görevler geciken olarak gösterilir.
 
 ---
 
@@ -35,7 +35,9 @@ Bir proje grubunun görevlerini sorumlu, öncelik ve teslim tarihiyle takip eden
 
 ## Veri Kaydetme ve Yükleme (`.ogt`)
 
-Projede hazır veritabanı kullanılmamıştır. Tüm projeler, grup üyeleri, görevler ve geri alma kayıtları **`gorev_takip.ogt`** dosyasında saklanır. Program açıldığında bu dosyadaki veriler otomatik olarak 4 veri yapısına yüklenir; her kaydetme, güncelleme, silme ve geri alma işleminde dosya anlık olarak güncellenir.
+Projede hazır veritabanı kullanılmamıştır. Tüm kullanıcı hesapları, projeler, grup üyeleri, görevler ve geri alma kayıtları **`gorev_takip.ogt`** dosyasında saklanır. Program açıldığında bu dosyadaki veriler otomatik olarak 4 veri yapısına yüklenir; her kaydetme, güncelleme, silme ve geri alma işleminde dosya anlık olarak güncellenir.
+
+- Varsayılan giriş hesabı: `admin@proje.edu.tr` / `1234` (veya **Kayıt Ol** ekranından yeni hesap oluşturulabilir)
 
 ---
 
@@ -44,11 +46,12 @@ Projede hazır veritabanı kullanılmamıştır. Tüm projeler, grup üyeleri, g
 ```text
 veri_yap-lar-_deneme/
 ├── src/
-│   ├── model/           # Gorev, Proje, Grup, GrupUyesi, durum enumları
+│   ├── model/           # Gorev, Proje, Grup, GrupUyesi, Kullanici, durum enumları
 │   ├── datastructures/  # GorevLinkedList, GorevHashTablosu, TaskPriorityQueue, UndoStack
 │   ├── storage/         # VeriDeposu (.ogt dosya okuma/yazma)
 │   ├── ui/              # GorevTakipFX, PencereYardimcisi, SimgeYardimcisi, style.css
 │   └── Main.java        # Çalıştırma dosyası
+├── gorev_takip.ogt      # Projeye özel uzantılı kalıcı veri dosyası
 ├── calistir_javafx.bat
 ├── README.md
 └── .gitignore

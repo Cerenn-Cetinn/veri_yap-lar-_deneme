@@ -26,6 +26,12 @@ public class Grup {
     private GrupUyesi[] uyeler = new GrupUyesi[10];
     private int uyeSayisi = 0;
 
+    private Kullanici[] kullanicilar = new Kullanici[8];
+    private int kullaniciSayisi = 0;
+    private Kullanici aktifKullanici = null;
+    private String hatirlananEposta = "";
+    private boolean beniHatirla = false;
+
     private VeriDeposu veriDeposu;
     private boolean yuklemeModu = false;
 
@@ -54,6 +60,91 @@ public class Grup {
         this.projeNoSayac = p;
         this.uyeNoSayac = u;
         this.gorevNoSayac = g;
+    }
+
+    public void kullaniciYukle(String adSoyad, String eposta, String sifre, String rol) {
+        if (eposta == null || eposta.trim().isEmpty()) return;
+        if (kullaniciBulEposta(eposta) != null) return;
+        kullaniciKapasiteKontrol();
+        kullanicilar[kullaniciSayisi++] = new Kullanici(adSoyad, eposta, sifre, rol);
+    }
+
+    public Kullanici kullaniciKaydet(String adSoyad, String eposta, String sifre) {
+        if (adSoyad == null || adSoyad.trim().isEmpty()) return null;
+        if (eposta == null || eposta.trim().isEmpty()) return null;
+        if (sifre == null || sifre.isEmpty()) return null;
+        if (kullaniciBulEposta(eposta) != null) return null;
+
+        kullaniciKapasiteKontrol();
+        Kullanici yeni = new Kullanici(adSoyad, eposta, sifre, "Admin");
+        kullanicilar[kullaniciSayisi++] = yeni;
+        this.aktifKullanici = yeni;
+        this.hatirlananEposta = yeni.getEposta();
+        this.beniHatirla = true;
+        verileriKaydet();
+        return yeni;
+    }
+
+    public Kullanici girisYap(String eposta, String sifre, boolean hatirla) {
+        if (eposta == null || sifre == null) return null;
+        Kullanici k = kullaniciBulEposta(eposta);
+        if (k != null && k.getSifre().equals(sifre)) {
+            this.aktifKullanici = k;
+            this.beniHatirla = hatirla;
+            this.hatirlananEposta = hatirla ? k.getEposta() : "";
+            verileriKaydet();
+            return k;
+        }
+        return null;
+    }
+
+    public boolean sifreGuncelle(String eposta, String yeniSifre) {
+        if (eposta == null || yeniSifre == null || yeniSifre.trim().isEmpty()) return false;
+        Kullanici k = kullaniciBulEposta(eposta);
+        if (k == null) return false;
+        k.setSifre(yeniSifre.trim());
+        verileriKaydet();
+        return true;
+    }
+
+    public Kullanici kullaniciBulEposta(String eposta) {
+        if (eposta == null) return null;
+        String aranan = eposta.trim();
+        for (int i = 0; i < kullaniciSayisi; i++) {
+            if (kullanicilar[i].getEposta().equalsIgnoreCase(aranan)) {
+                return kullanicilar[i];
+            }
+        }
+        return null;
+    }
+
+    public Kullanici[] getKullanicilar() {
+        Kullanici[] sonuc = new Kullanici[kullaniciSayisi];
+        for (int i = 0; i < kullaniciSayisi; i++) sonuc[i] = kullanicilar[i];
+        return sonuc;
+    }
+
+    public Kullanici getAktifKullanici() { return aktifKullanici; }
+    public void setAktifKullanici(Kullanici aktifKullanici) { this.aktifKullanici = aktifKullanici; }
+
+    public void cikisYap() {
+        this.aktifKullanici = null;
+    }
+
+    public void oturumAyarla(String eposta, boolean hatirla) {
+        this.hatirlananEposta = (eposta != null) ? eposta.trim() : "";
+        this.beniHatirla = hatirla;
+    }
+
+    public String getHatirlananEposta() { return hatirlananEposta; }
+    public boolean isBeniHatirla() { return beniHatirla; }
+
+    private void kullaniciKapasiteKontrol() {
+        if (kullaniciSayisi >= kullanicilar.length) {
+            Kullanici[] yeni = new Kullanici[kullanicilar.length * 2];
+            for (int i = 0; i < kullaniciSayisi; i++) yeni[i] = kullanicilar[i];
+            kullanicilar = yeni;
+        }
     }
 
     public void projeYukle(int no, String ad, String grupAdi, ProjeDurumu durum) {
@@ -235,9 +326,9 @@ public class Grup {
     }
 
     public String[] grupAdlari() {
-        String[] gecici = new String[projeSayisi + uyeSayisi + 4];
+        String[] gecici = new String[projeSayisi + uyeSayisi + 8];
         int adet = 0;
-        String[] varsayilanlar = {"Grup A", "Grup B", "Grup C"};
+        String[] varsayilanlar = {"Grup A", "Grup B", "Grup C", "Grup D", "Grup E", "Grup F"};
         for (int i = 0; i < varsayilanlar.length; i++) {
             adet = benzersizEkle(gecici, adet, varsayilanlar[i]);
         }
@@ -334,7 +425,7 @@ public class Grup {
             }
             projeOzetiniGuncelle(g.getProje());
             verileriKaydet();
-            return "Geri alındı: G-" + g.getGorevNo() + " (" + kayit.yeniDurum + " -> " + kayit.eskiDurum + ")";
+            return "Geri alındı: " + g.getFormatliKod() + " (" + kayit.yeniDurum + " -> " + kayit.eskiDurum + ")";
         }
         return null;
     }

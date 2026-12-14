@@ -5,6 +5,80 @@
     -fx-text-fill: #F1F5F9;
 }
 
+.auth-bg {
+    -fx-background-color: linear-gradient(to bottom right, #060C18, #0A152B, #060D1C);
+}
+
+.auth-card {
+    -fx-background-color: linear-gradient(to bottom, #0C172B, #081223);
+    -fx-border-color: #1D3562;
+    -fx-border-width: 1.2;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-padding: 36 38 30 38;
+    -fx-effect: dropshadow(gaussian, rgba(14, 165, 233, 0.16), 30, 0, 0, 6);
+}
+
+.auth-title {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 27px;
+    -fx-font-weight: bold;
+}
+
+.auth-subtitle {
+    -fx-text-fill: #94A3B8;
+    -fx-font-size: 13px;
+}
+
+.auth-input-box {
+    -fx-background-color: #0D192F;
+    -fx-border-color: #213454;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 6 12 6 12;
+}
+
+.auth-input-box:focused-within {
+    -fx-border-color: #22D3EE;
+}
+
+.auth-input {
+    -fx-background-color: transparent;
+    -fx-text-fill: #F1F5F9;
+    -fx-prompt-text-fill: #7B8FA8;
+    -fx-padding: 6 4 6 4;
+    -fx-font-size: 13px;
+}
+
+.btn-auth-gradient {
+    -fx-background-color: linear-gradient(to right, #0EA5E9, #2563EB);
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 11 18 11 18;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(14, 165, 233, 0.35), 14, 0, 0, 2);
+}
+
+.btn-auth-gradient:hover {
+    -fx-background-color: linear-gradient(to right, #38BDF8, #3B82F6);
+}
+
+.auth-link {
+    -fx-background-color: transparent;
+    -fx-text-fill: #0EA5E9;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 4 2 4;
+    -fx-cursor: hand;
+}
+
+.auth-link:hover {
+    -fx-text-fill: #38BDF8;
+    -fx-underline: true;
+}
+
 .top-bar {
     -fx-background-color: #0D1526;
     -fx-border-color: transparent transparent #1A263B transparent;
@@ -157,6 +231,11 @@
 .project-card:hover {
     -fx-background-color: #172540;
     -fx-border-color: #38BDF8;
+}
+
+.project-card-active {
+    -fx-border-color: #22D3EE;
+    -fx-border-width: 1.4;
 }
 
 .pill-tab {
@@ -379,6 +458,10 @@
     -fx-fill: #FFFFFF;
 }
 
+.check-box {
+    -fx-text-fill: #CBD5E1;
+}
+
 .check-box .box {
     -fx-background-color: #131E33;
     -fx-border-color: #33486B;
@@ -425,11 +508,14 @@
     -fx-font-weight: bold;
 }
 
-.badge-kritik { -fx-background-color: #3B1A26; -fx-text-fill: #F87171; }
-.badge-yuksek { -fx-background-color: #172B4D; -fx-text-fill: #60A5FA; }
-.badge-normal { -fx-background-color: #11323B; -fx-text-fill: #2DD4BF; }
-.badge-dusuk  { -fx-background-color: #1E293B; -fx-text-fill: #94A3B8; }
-.badge-done   { -fx-background-color: #113328; -fx-text-fill: #34D399; }
+.badge-kritik    { -fx-background-color: #3B1A26; -fx-text-fill: #F87171; }
+.badge-yuksek    { -fx-background-color: #172B4D; -fx-text-fill: #60A5FA; }
+.badge-normal    { -fx-background-color: #1A3254; -fx-text-fill: #38BDF8; }
+.badge-dusuk     { -fx-background-color: #1E293B; -fx-text-fill: #94A3B8; }
+.badge-done      { -fx-background-color: #113328; -fx-text-fill: #34D399; }
+.badge-devam     { -fx-background-color: #0F3538; -fx-text-fill: #2DD4BF; }
+.badge-yapilacak { -fx-background-color: #1F293D; -fx-text-fill: #CBD5E1; }
+.badge-geciken   { -fx-background-color: #1A2B56; -fx-text-fill: #60A5FA; }
 
 .modal-root {
     -fx-background-color: #111A2E;

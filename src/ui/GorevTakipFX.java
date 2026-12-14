@@ -6,6 +6,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -13,13 +14,19 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.CheckBoxTableCell;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcType;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
 import model.Gorev;
 import model.GorevDurumu;
 import model.Grup;
-import model.GrupUyesi;
+import model.Kullanici;
 import model.Proje;
 import model.ProjeDurumu;
 import storage.VeriDeposu;
@@ -39,11 +46,16 @@ public class GorevTakipFX extends Application {
     private String cssYolu = null;
     private Proje seciliProje = null;
     private String projeFiltreModu = "TUMU";
+    private boolean detayOncelikSirali = false;
+
+    private final StackPane anaKok = new StackPane();
+    private StackPane girisEkrani;
+    private StackPane kayitEkrani;
+    private BorderPane panelKok;
 
     private final TextField txtArama = new TextField();
-    private final Label lblProfilAd = new Label("Ceren Çetin");
+    private final Label lblProfilAd = new Label("Dr. Ahmet Yılmaz");
     private final Label lblProfilRol = new Label("Admin");
-    private final Label lblAvatar = new Label("C");
     private final HBox ustSagButonlar = new HBox(10);
     private Button btnUstUndo;
 
@@ -70,11 +82,13 @@ public class GorevTakipFX extends Application {
     private final Label lblBilgi = new Label("Hazır.");
 
     private final Label lblArcYuzde = new Label("0%");
-    private final Canvas arcCanvas = new Canvas(175, 118);
-    private final Label lblArcTamam = new Label("● Tamamlandı: 0");
-    private final Label lblArcDevam = new Label("● Devam Ediyor: 0");
+    private final Label lblArcBilgi = new Label("0 / 0 görev bitti");
+    private final Canvas arcCanvas = new Canvas(185, 118);
+    private final Label lblArcTamam = new Label("Tamamlandı");
+    private final Label lblArcDevam = new Label("Devam Ediyor");
 
     private final TableView<Gorev> tablo = new TableView<>();
+    private CheckBox chkTumunuSec;
     private Button btnKartUndo;
     private Button btnAltUndo;
     private Button aktifGorevPill;
@@ -97,6 +111,320 @@ public class GorevTakipFX extends Application {
             if (f.exists()) cssYolu = f.toURI().toString();
         }
 
+        girisEkrani = girisSayfasiOlustur();
+        kayitEkrani = kayitSayfasiOlustur();
+        panelKok = panelOlustur();
+
+        anaKok.getChildren().addAll(girisEkrani, kayitEkrani, panelKok);
+        katmanGoster(girisEkrani);
+
+        Scene sahne = new Scene(anaKok, 1340, 820);
+        if (cssYolu != null) sahne.getStylesheets().add(cssYolu);
+
+        stage.setTitle("Öğrenci Proje ve Görev Takip Sistemi");
+        stage.setMinWidth(1100);
+        stage.setMinHeight(700);
+        stage.setScene(sahne);
+        stage.setOnCloseRequest(e -> grup.verileriKaydet());
+        stage.show();
+    }
+
+    private void katmanGoster(Node hedef) {
+        girisEkrani.setVisible(hedef == girisEkrani);
+        girisEkrani.setManaged(hedef == girisEkrani);
+        kayitEkrani.setVisible(hedef == kayitEkrani);
+        kayitEkrani.setManaged(hedef == kayitEkrani);
+        panelKok.setVisible(hedef == panelKok);
+        panelKok.setManaged(hedef == panelKok);
+    }
+
+    private StackPane girisSayfasiOlustur() {
+        StackPane kok = new StackPane();
+        kok.getStyleClass().add("auth-bg");
+
+        VBox kart = new VBox(14);
+        kart.getStyleClass().add("auth-card");
+        kart.setMaxWidth(420);
+        kart.setMaxHeight(540);
+        kart.setAlignment(Pos.TOP_CENTER);
+
+        Label lBaslik = new Label("Giriş Yap");
+        lBaslik.getStyleClass().add("auth-title");
+
+        Label lAlt = new Label("Hesabınıza giriş yaparak projelerinizi\nyönetmeye devam edin.");
+        lAlt.getStyleClass().add("auth-subtitle");
+        lAlt.setTextAlignment(TextAlignment.CENTER);
+        lAlt.setWrapText(true);
+
+        TextField txtMail = new TextField();
+        txtMail.setPromptText("E-posta Adresi");
+        txtMail.getStyleClass().add("auth-input");
+        if (grup.isBeniHatirla() && !grup.getHatirlananEposta().isEmpty()) {
+            txtMail.setText(grup.getHatirlananEposta());
+        }
+        HBox mailKutusu = simgeliGirisKutusu(SimgeYardimcisi.ZARF, txtMail, null);
+
+        PasswordField pfSifre = new PasswordField();
+        TextField tfSifreAcik = new TextField();
+        HBox sifreKutusu = sifreKutusuOlustur("Şifre", pfSifre, tfSifreAcik);
+
+        CheckBox chkHatirla = new CheckBox("Beni Hatırla");
+        chkHatirla.setSelected(grup.isBeniHatirla());
+
+        Button btnUnuttum = new Button("Şifremi Unuttum?");
+        btnUnuttum.getStyleClass().add("auth-link");
+        btnUnuttum.setOnAction(e -> PencereYardimcisi.sifreSifirlaModal(anaPencere, grup, txtMail.getText().trim(), cssYolu));
+
+        Region rAra = new Region();
+        HBox.setHgrow(rAra, Priority.ALWAYS);
+        HBox secenekler = new HBox(8, chkHatirla, rAra, btnUnuttum);
+        secenekler.setAlignment(Pos.CENTER_LEFT);
+
+        Label lHata = new Label();
+        lHata.setStyle("-fx-text-fill: #F87171; -fx-font-size: 12px;");
+        lHata.setVisible(false);
+        lHata.setManaged(false);
+
+        Button btnGiris = new Button("Giriş Yap");
+        btnGiris.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.GIRIS, "#FFFFFF", 0.85));
+        btnGiris.setGraphicTextGap(8);
+        btnGiris.getStyleClass().add("btn-auth-gradient");
+        btnGiris.setMaxWidth(Double.MAX_VALUE);
+
+        Runnable girisDenemesi = () -> {
+            String mail = txtMail.getText().trim();
+            String sifre = pfSifre.isVisible() ? pfSifre.getText() : tfSifreAcik.getText();
+            if (mail.isEmpty() || sifre.isEmpty()) {
+                hataGoster(lHata, "E-posta ve şifre alanlarını doldurun.");
+                return;
+            }
+            Kullanici k = grup.girisYap(mail, sifre, chkHatirla.isSelected());
+            if (k == null) {
+                hataGoster(lHata, "E-posta veya şifre hatalı.");
+                return;
+            }
+            lHata.setVisible(false);
+            lHata.setManaged(false);
+            oturumuBaslat(k);
+        };
+        btnGiris.setOnAction(e -> girisDenemesi.run());
+        pfSifre.setOnAction(e -> girisDenemesi.run());
+        tfSifreAcik.setOnAction(e -> girisDenemesi.run());
+
+        Label lIpucu = new Label("Varsayılan hesap: admin@proje.edu.tr / 1234");
+        lIpucu.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11px;");
+
+        Region dikeyAra = new Region();
+        VBox.setVgrow(dikeyAra, Priority.ALWAYS);
+
+        Label lYokMu = new Label("Hesabınız yok mu?");
+        lYokMu.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 12.5px;");
+        Button btnKayitGit = new Button("Kayıt Ol");
+        btnKayitGit.getStyleClass().add("auth-link");
+        btnKayitGit.setOnAction(e -> katmanGoster(kayitEkrani));
+        HBox alt = new HBox(4, lYokMu, btnKayitGit);
+        alt.setAlignment(Pos.CENTER);
+
+        kart.getChildren().addAll(
+                parlakLogoOlustur(), lBaslik, lAlt,
+                mailKutusu, sifreKutusu, secenekler,
+                lHata, btnGiris, lIpucu, dikeyAra, alt
+        );
+        VBox.setMargin(mailKutusu, new Insets(8, 0, 0, 0));
+        VBox.setMargin(btnGiris, new Insets(4, 0, 0, 0));
+
+        kok.getChildren().add(kart);
+        return kok;
+    }
+
+    private StackPane kayitSayfasiOlustur() {
+        StackPane kok = new StackPane();
+        kok.getStyleClass().add("auth-bg");
+
+        VBox kart = new VBox(12);
+        kart.getStyleClass().add("auth-card");
+        kart.setMaxWidth(420);
+        kart.setMaxHeight(585);
+        kart.setAlignment(Pos.TOP_CENTER);
+
+        Label lBaslik = new Label("Hesap Oluştur");
+        lBaslik.getStyleClass().add("auth-title");
+
+        Label lAlt = new Label("Projelerinizi daha verimli yönetmek için\nhemen kaydolun.");
+        lAlt.getStyleClass().add("auth-subtitle");
+        lAlt.setTextAlignment(TextAlignment.CENTER);
+        lAlt.setWrapText(true);
+
+        TextField txtAd = new TextField();
+        txtAd.setPromptText("Ad Soyad");
+        txtAd.getStyleClass().add("auth-input");
+        HBox adKutusu = simgeliGirisKutusu(SimgeYardimcisi.KULLANICI, txtAd, null);
+
+        TextField txtMail = new TextField();
+        txtMail.setPromptText("E-posta Adresi");
+        txtMail.getStyleClass().add("auth-input");
+        HBox mailKutusu = simgeliGirisKutusu(SimgeYardimcisi.ZARF, txtMail, null);
+
+        PasswordField pf1 = new PasswordField();
+        TextField tf1 = new TextField();
+        HBox sifre1Kutusu = sifreKutusuOlustur("Şifre", pf1, tf1);
+
+        PasswordField pf2 = new PasswordField();
+        TextField tf2 = new TextField();
+        HBox sifre2Kutusu = sifreKutusuOlustur("Şifreyi Tekrar Girin", pf2, tf2);
+
+        Label lHata = new Label();
+        lHata.setStyle("-fx-text-fill: #F87171; -fx-font-size: 12px;");
+        lHata.setVisible(false);
+        lHata.setManaged(false);
+
+        Button btnKayit = new Button("Kayıt Ol");
+        btnKayit.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.KULLANICI_EKLE, "#FFFFFF", 0.85));
+        btnKayit.setGraphicTextGap(8);
+        btnKayit.getStyleClass().add("btn-auth-gradient");
+        btnKayit.setMaxWidth(Double.MAX_VALUE);
+
+        btnKayit.setOnAction(e -> {
+            String ad = txtAd.getText().trim();
+            String mail = txtMail.getText().trim();
+            String s1 = pf1.isVisible() ? pf1.getText() : tf1.getText();
+            String s2 = pf2.isVisible() ? pf2.getText() : tf2.getText();
+
+            if (ad.isEmpty() || mail.isEmpty() || s1.isEmpty() || s2.isEmpty()) {
+                hataGoster(lHata, "Tüm alanları doldurun.");
+                return;
+            }
+            if (!mail.contains("@")) {
+                hataGoster(lHata, "Geçerli bir e-posta adresi girin.");
+                return;
+            }
+            if (s1.length() < 4) {
+                hataGoster(lHata, "Şifre en az 4 karakter olmalıdır.");
+                return;
+            }
+            if (!s1.equals(s2)) {
+                hataGoster(lHata, "Şifreler eşleşmiyor.");
+                return;
+            }
+            Kullanici yeni = grup.kullaniciKaydet(ad, mail, s1);
+            if (yeni == null) {
+                hataGoster(lHata, "Bu e-posta adresi ile kayıtlı bir hesap zaten var.");
+                return;
+            }
+            lHata.setVisible(false);
+            lHata.setManaged(false);
+            oturumuBaslat(yeni);
+        });
+
+        Region dikeyAra = new Region();
+        VBox.setVgrow(dikeyAra, Priority.ALWAYS);
+
+        Label lVarMi = new Label("Zaten bir hesabınız var mı?");
+        lVarMi.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 12.5px;");
+        Button btnGirisGit = new Button("Giriş Yap");
+        btnGirisGit.getStyleClass().add("auth-link");
+        btnGirisGit.setOnAction(e -> katmanGoster(girisEkrani));
+        HBox alt = new HBox(4, lVarMi, btnGirisGit);
+        alt.setAlignment(Pos.CENTER);
+
+        kart.getChildren().addAll(
+                parlakLogoOlustur(), lBaslik, lAlt,
+                adKutusu, mailKutusu, sifre1Kutusu, sifre2Kutusu,
+                lHata, btnKayit, dikeyAra, alt
+        );
+        VBox.setMargin(adKutusu, new Insets(6, 0, 0, 0));
+        VBox.setMargin(btnKayit, new Insets(6, 0, 0, 0));
+
+        kok.getChildren().add(kart);
+        return kok;
+    }
+
+    private Canvas parlakLogoOlustur() {
+        Canvas c = new Canvas(84, 72);
+        GraphicsContext gc = c.getGraphicsContext2D();
+
+        gc.save();
+        gc.translate(42, 36);
+        gc.rotate(-18);
+        gc.setStroke(Color.web("#22D3EE", 0.35));
+        gc.setLineWidth(1.6);
+        gc.strokeOval(-36, -16, 72, 32);
+        gc.restore();
+
+        LinearGradient grad = new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
+                new Stop(0, Color.web("#2563EB")),
+                new Stop(1, Color.web("#14B8A6")));
+        gc.setStroke(grad);
+        gc.setLineWidth(4.5);
+        gc.strokeRoundRect(20, 14, 44, 44, 14, 14);
+
+        gc.setStroke(Color.web("#38BDF8"));
+        gc.setLineWidth(4.2);
+        gc.setLineCap(StrokeLineCap.ROUND);
+        gc.strokeLine(33, 36, 40, 43);
+        gc.strokeLine(40, 43, 53, 28);
+        return c;
+    }
+
+    private HBox simgeliGirisKutusu(String ikonYolu, TextField alan, Node sagEleman) {
+        HBox kutu = new HBox(10);
+        kutu.getStyleClass().add("auth-input-box");
+        kutu.setAlignment(Pos.CENTER_LEFT);
+        SVGPath ikon = SimgeYardimcisi.ikon(ikonYolu, "#7B8FA8", 0.8);
+        HBox.setHgrow(alan, Priority.ALWAYS);
+        kutu.getChildren().addAll(ikon, alan);
+        if (sagEleman != null) kutu.getChildren().add(sagEleman);
+        return kutu;
+    }
+
+    private HBox sifreKutusuOlustur(String ipucu, PasswordField pf, TextField tfAcik) {
+        pf.setPromptText(ipucu);
+        pf.getStyleClass().add("auth-input");
+
+        tfAcik.setPromptText(ipucu);
+        tfAcik.getStyleClass().add("auth-input");
+        tfAcik.setVisible(false);
+        tfAcik.setManaged(false);
+
+        pf.textProperty().bindBidirectional(tfAcik.textProperty());
+
+        Button btnGoz = new Button();
+        btnGoz.setStyle("-fx-background-color: transparent; -fx-cursor: hand; -fx-padding: 2 4 2 4;");
+        btnGoz.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.GOZ, "#7B8FA8", 0.78));
+        btnGoz.setOnAction(e -> {
+            boolean goster = !tfAcik.isVisible();
+            tfAcik.setVisible(goster);
+            tfAcik.setManaged(goster);
+            pf.setVisible(!goster);
+            pf.setManaged(!goster);
+            btnGoz.setGraphic(SimgeYardimcisi.ikon(
+                    goster ? SimgeYardimcisi.GOZ_KAPALI : SimgeYardimcisi.GOZ,
+                    "#94A3B8", 0.78));
+        });
+
+        StackPane alanYigini = new StackPane(pf, tfAcik);
+        HBox.setHgrow(alanYigini, Priority.ALWAYS);
+
+        HBox kutu = new HBox(10, SimgeYardimcisi.ikon(SimgeYardimcisi.KILIT, "#7B8FA8", 0.8), alanYigini, btnGoz);
+        kutu.getStyleClass().add("auth-input-box");
+        kutu.setAlignment(Pos.CENTER_LEFT);
+        return kutu;
+    }
+
+    private void hataGoster(Label lbl, String mesaj) {
+        lbl.setText(mesaj);
+        lbl.setVisible(true);
+        lbl.setManaged(true);
+    }
+
+    private void oturumuBaslat(Kullanici k) {
+        lblProfilAd.setText(k.getAdSoyad());
+        lblProfilRol.setText(k.getRol());
+        katmanGoster(panelKok);
+        anaSayfayiAc();
+    }
+
+    private BorderPane panelOlustur() {
         BorderPane kok = new BorderPane();
         kok.setTop(ustBarOlustur());
         kok.setLeft(solMenuOlustur());
@@ -105,18 +433,7 @@ public class GorevTakipFX extends Application {
         detaySayfasi = detaySayfasiOlustur();
         sayfaAlani.getChildren().addAll(anaSayfa, detaySayfasi);
         kok.setCenter(sayfaAlani);
-
-        Scene sahne = new Scene(kok, 1340, 810);
-        if (cssYolu != null) sahne.getStylesheets().add(cssYolu);
-
-        stage.setTitle("Öğrenci Proje ve Görev Takip Sistemi");
-        stage.setMinWidth(1100);
-        stage.setMinHeight(680);
-        stage.setScene(sahne);
-        stage.setOnCloseRequest(e -> grup.verileriKaydet());
-        stage.show();
-
-        anaSayfayiAc();
+        return kok;
     }
 
     private HBox ustBarOlustur() {
@@ -137,10 +454,22 @@ public class GorevTakipFX extends Application {
         btnAraIkon.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
         btnAraIkon.setOnAction(e -> akilliAra());
 
-        HBox aramaKutusu = new HBox(6, btnAraIkon, txtArama);
+        Button btnFiltreIkon = new Button();
+        btnFiltreIkon.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.FILTRE, "#7B8FA8", 0.78));
+        btnFiltreIkon.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
+        btnFiltreIkon.setTooltip(new Tooltip("Geciken Görevleri Listele"));
+        btnFiltreIkon.setOnAction(e -> {
+            seciliProje = null;
+            solMenuyuGuncelle(false);
+            sayfaDegistir(detaySayfasi);
+            tabloyuGuncelle(grup.gecikenGorevler());
+            lblBilgi.setText("Geciken görevler filtrelendi.");
+        });
+
+        HBox aramaKutusu = new HBox(6, btnAraIkon, txtArama, btnFiltreIkon);
         aramaKutusu.getStyleClass().add("search-wrap");
         aramaKutusu.setAlignment(Pos.CENTER_LEFT);
-        aramaKutusu.setPrefWidth(460);
+        aramaKutusu.setPrefWidth(480);
 
         Region ara = new Region();
         HBox.setHgrow(ara, Priority.ALWAYS);
@@ -153,23 +482,27 @@ public class GorevTakipFX extends Application {
         ustSagButonlar.setAlignment(Pos.CENTER_RIGHT);
         ustSagButonlar.getChildren().addAll(btnUstUndo, btnUstYeni);
 
-        lblAvatar.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 13px;");
-        StackPane avatar = new StackPane(lblAvatar);
+        StackPane avatar = new StackPane(SimgeYardimcisi.ikon(SimgeYardimcisi.KULLANICI, "#FFFFFF", 0.78));
         avatar.getStyleClass().add("profile-avatar");
 
         lblProfilAd.setStyle("-fx-text-fill: #F8FAFC; -fx-font-weight: bold; -fx-font-size: 12.5px;");
         lblProfilRol.setStyle("-fx-text-fill: #7B8FA8; -fx-font-size: 10.5px;");
-        javafx.scene.shape.SVGPath zil = SimgeYardimcisi.ikon(SimgeYardimcisi.ZIL, "#94A3B8", 0.72);
-        HBox profilKarti = new HBox(10, avatar, new VBox(1, lblProfilAd, lblProfilRol), zil);
+
+        SVGPath zil = SimgeYardimcisi.ikon(SimgeYardimcisi.ZIL, "#94A3B8", 0.72);
+        Circle bildirimNokta = new Circle(3.5, Color.web("#3B82F6"));
+        StackPane zilKutusu = new StackPane(zil, bildirimNokta);
+        StackPane.setAlignment(bildirimNokta, Pos.TOP_RIGHT);
+
+        HBox profilKarti = new HBox(10, avatar, new VBox(1, lblProfilAd, lblProfilRol), zilKutusu);
         profilKarti.getStyleClass().add("profile-chip");
         profilKarti.setAlignment(Pos.CENTER_LEFT);
         profilKarti.setOnMouseClicked(e -> {
-            String yeniAd = PencereYardimcisi.tekSatirSor(
-                    anaPencere, "Profil Bilgisi", "Üst panelde görünecek kullanıcı adını girin.",
-                    "Kullanıcı Adı", lblProfilAd.getText(), cssYolu);
-            if (yeniAd != null) {
-                lblProfilAd.setText(yeniAd);
-                lblAvatar.setText(yeniAd.substring(0, 1).toUpperCase());
+            int karar = PencereYardimcisi.profilModal(anaPencere, grup, lblProfilAd.getText(), cssYolu);
+            if (karar == 1 && grup.getAktifKullanici() != null) {
+                lblProfilAd.setText(grup.getAktifKullanici().getAdSoyad());
+            } else if (karar == 2) {
+                grup.cikisYap();
+                katmanGoster(girisEkrani);
             }
         });
 
@@ -233,7 +566,7 @@ public class GorevTakipFX extends Application {
 
         Label lBaslik = new Label("Proje ve Ekip Yönetim Merkezi");
         lBaslik.getStyleClass().add("page-title");
-        Label lAlt = new Label("Veri Yapıları Dersi Dönem Projeleri");
+        Label lAlt = new Label("Veri Yapıları Dersi Dönem Projeleri (TÜBİTAK 2209-A & Akademik Projeler)");
         lAlt.getStyleClass().add("muted-text");
         VBox baslikBlok = new VBox(2, lBaslik, lAlt);
 
@@ -244,7 +577,7 @@ public class GorevTakipFX extends Application {
         aktifProjePillSec(pillTumProjeler);
 
         cmbProjeSirala.setItems(FXCollections.observableArrayList(
-                "Sırala: Varsayılan", "Sırala: İlerleme Oranı", "Sırala: Görev Sayısı", "Sırala: Proje Adı"
+                "Sırala: Son Güncelleme", "Sırala: İlerleme Oranı", "Sırala: Görev Sayısı", "Sırala: Proje Adı"
         ));
         cmbProjeSirala.getSelectionModel().selectFirst();
         cmbProjeSirala.getStyleClass().add("dark-combo");
@@ -407,7 +740,7 @@ public class GorevTakipFX extends Application {
         }
 
         for (int i = 0; i < filtrelenmis.length; i++) {
-            projeGrid.add(projeKartiOlustur(filtrelenmis[i], kompakt), i % sutunSayisi, i / sutunSayisi);
+            projeGrid.add(projeKartiOlustur(filtrelenmis[i], kompakt, i == 0), i % sutunSayisi, i / sutunSayisi);
         }
     }
 
@@ -457,7 +790,7 @@ public class GorevTakipFX extends Application {
         return false;
     }
 
-    private VBox projeKartiOlustur(Proje p, boolean kompakt) {
+    private VBox projeKartiOlustur(Proje p, boolean kompakt, boolean vurgulu) {
         Gorev[] liste = grup.projeyeGoreGorevler(p.getProjeNo());
         int yuzde = projeYuzde(p);
         double oran = yuzde / 100.0;
@@ -472,15 +805,16 @@ public class GorevTakipFX extends Application {
 
         VBox kart = new VBox(kompakt ? 6 : 10);
         kart.getStyleClass().add("project-card");
+        if (vurgulu) kart.getStyleClass().add("project-card-active");
 
-        Label lBaslik = new Label("P#" + p.getProjeNo() + " • " + p.getProjeAdi());
+        Label lBaslik = new Label("P#" + p.getProjeNo() + " - " + p.getProjeAdi());
         lBaslik.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 15.5px; -fx-font-weight: bold;");
         lBaslik.setWrapText(true);
 
-        Label lGrup = new Label(p.getGrupAdi() + " • " + ilkSorumlu);
+        Label lGrup = new Label(p.getGrupAdi() + " - " + ilkSorumlu);
         lGrup.getStyleClass().add("muted-text");
 
-        Label lYuzde = new Label("%" + yuzde + " Tamamlandı");
+        Label lYuzde = new Label(yuzde + "% Tamamlandı");
         lYuzde.setStyle("-fx-text-fill: #E2E8F0; -fx-font-size: 12px; -fx-font-weight: bold;");
 
         ProgressBar pb = new ProgressBar(oran);
@@ -522,11 +856,13 @@ public class GorevTakipFX extends Application {
         Button pGec = gorevPill("Gecikti", this::gecikenleriFiltrele);
         aktifGorevPillSec(pSecili);
 
-        Button btnOnc = koyuButon("Önceliğe Göre", () -> {
+        Button btnOnc = koyuButon("Önceliğe Göre ▾", () -> {
+            detayOncelikSirali = true;
             tabloyuGuncelle(filtreliSirala(true));
             lblBilgi.setText("Önceliğe göre sıralandı.");
         });
-        Button btnTar = koyuButon("Tarihe Göre", () -> {
+        Button btnTar = koyuButon("Tarihe Göre ▾", () -> {
+            detayOncelikSirali = false;
             tabloyuGuncelle(filtreliSirala(false));
             lblBilgi.setText("Teslim tarihine göre sıralandı.");
         });
@@ -551,11 +887,14 @@ public class GorevTakipFX extends Application {
         btnEkle.setOnAction(e -> yeniGorevAc());
 
         Button btnSirTar = koyuButon("Sırala: Teslim Tarihi", () -> tabloyuGuncelle(filtreliSirala(false)));
+        btnSirTar.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.SIRALA_BAR, "#94A3B8", 0.65));
+
         Button btnSirOnc = koyuButon("Sırala: Öncelik", () -> tabloyuGuncelle(filtreliSirala(true)));
+        btnSirOnc.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.SIRALA_OK, "#94A3B8", 0.65));
 
         btnKartUndo = koyuButon("Geri Al (Undo)", this::geriAl);
         btnKartUndo.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.GERI_AL, "#CBD5E1", 0.65));
-        Label lUndoNot = new Label("Son durum değişikliğini geri alır");
+        Label lUndoNot = new Label("Son durumu geri al");
         lUndoNot.getStyleClass().add("muted-text");
 
         Region r2 = new Region();
@@ -575,6 +914,7 @@ public class GorevTakipFX extends Application {
         btnSeciliSil.setOnAction(e -> secilenleriSil());
 
         Button btnYeniKaydet = new Button("Yeni Görev Kaydet");
+        btnYeniKaydet.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.KAYDET, "#FFFFFF", 0.68));
         btnYeniKaydet.getStyleClass().add("btn-blue");
         btnYeniKaydet.setOnAction(e -> yeniGorevAc());
 
@@ -598,11 +938,17 @@ public class GorevTakipFX extends Application {
         lArcBas.setStyle("-fx-text-fill: #F8FAFC; -fx-font-size: 14px; -fx-font-weight: bold;");
 
         lblArcYuzde.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 26px; -fx-font-weight: bold;");
-        StackPane arcKutu = new StackPane(arcCanvas, lblArcYuzde);
-        StackPane.setAlignment(lblArcYuzde, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(lblArcYuzde, new Insets(0, 0, 14, 0));
+        lblArcBilgi.setStyle("-fx-text-fill: #2DD4BF; -fx-font-size: 11px;");
+        VBox arcMetin = new VBox(2, lblArcYuzde, lblArcBilgi);
+        arcMetin.setAlignment(Pos.CENTER);
 
+        StackPane arcKutu = new StackPane(arcCanvas, arcMetin);
+        StackPane.setAlignment(arcMetin, Pos.BOTTOM_CENTER);
+        StackPane.setMargin(arcMetin, new Insets(0, 0, 8, 0));
+
+        lblArcTamam.setGraphic(new Circle(4, Color.web("#14B8A6")));
         lblArcTamam.getStyleClass().addAll("badge", "badge-done");
+        lblArcDevam.setGraphic(new Circle(4, Color.web("#3B82F6")));
         lblArcDevam.getStyleClass().addAll("badge", "badge-yuksek");
         HBox arcRozetler = new HBox(8, lblArcTamam, lblArcDevam);
         arcRozetler.setAlignment(Pos.CENTER);
@@ -636,19 +982,22 @@ public class GorevTakipFX extends Application {
         double h = arcCanvas.getHeight();
         gc.clearRect(0, 0, w, h);
 
-        double pad = 18;
+        double pad = 20;
         double d = w - pad * 2;
         gc.setLineWidth(14);
         gc.setLineCap(StrokeLineCap.ROUND);
 
         gc.setStroke(Color.web("#1E2D47"));
-        gc.strokeArc(pad, pad, d, d, 190, -200, ArcType.OPEN);
+        gc.strokeArc(pad, pad - 2, d, d, 190, -200, ArcType.OPEN);
 
         if (yuzde > 0) {
-            gc.setStroke(Color.web("#22D3EE"));
-            gc.strokeArc(pad, pad, d, d, 190, -(200.0 * yuzde / 100.0), ArcType.OPEN);
+            LinearGradient grad = new LinearGradient(0, 0, 1, 0, true, CycleMethod.NO_CYCLE,
+                    new Stop(0, Color.web("#14B8A6")),
+                    new Stop(1, Color.web("#38BDF8")));
+            gc.setStroke(grad);
+            gc.strokeArc(pad, pad - 2, d, d, 190, -(200.0 * yuzde / 100.0), ArcType.OPEN);
         }
-        lblArcYuzde.setText("%" + yuzde);
+        lblArcYuzde.setText(yuzde + "%");
     }
 
     @SuppressWarnings("unchecked")
@@ -659,9 +1008,20 @@ public class GorevTakipFX extends Application {
         bos.getStyleClass().add("muted-text");
         tablo.setPlaceholder(bos);
 
+        chkTumunuSec = new CheckBox();
+        chkTumunuSec.setOnAction(e -> {
+            boolean sec = chkTumunuSec.isSelected();
+            for (Gorev g : tablo.getItems()) {
+                g.setSecili(sec);
+            }
+            tablo.refresh();
+        });
+
         TableColumn<Gorev, Boolean> cSec = new TableColumn<>("");
-        cSec.setMinWidth(38);
-        cSec.setMaxWidth(40);
+        cSec.setGraphic(chkTumunuSec);
+        cSec.setSortable(false);
+        cSec.setMinWidth(40);
+        cSec.setMaxWidth(42);
         cSec.setCellValueFactory(d -> {
             SimpleBooleanProperty prop = new SimpleBooleanProperty(d.getValue().isSecili());
             prop.addListener((obs, oldV, newV) -> d.getValue().setSecili(newV));
@@ -671,8 +1031,8 @@ public class GorevTakipFX extends Application {
         cSec.setEditable(true);
 
         TableColumn<Gorev, String> cNo = new TableColumn<>("No");
-        cNo.setMinWidth(56);
-        cNo.setMaxWidth(65);
+        cNo.setMinWidth(60);
+        cNo.setMaxWidth(68);
         cNo.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getFormatliKod()));
 
         TableColumn<Gorev, String> cAd = new TableColumn<>("Görev Adı / Açıklama");
@@ -720,9 +1080,9 @@ public class GorevTakipFX extends Application {
                 Label r = new Label(durum);
                 r.getStyleClass().add("badge");
                 if ("Tamamlandı".equals(durum)) r.getStyleClass().add("badge-done");
-                else if ("Devam Ediyor".equals(durum)) r.getStyleClass().add("badge-normal");
-                else if ("Geciken".equals(durum)) r.getStyleClass().add("badge-kritik");
-                else r.getStyleClass().add("badge-dusuk");
+                else if ("Devam Ediyor".equals(durum)) r.getStyleClass().add("badge-devam");
+                else if ("Geciken".equals(durum)) r.getStyleClass().add("badge-geciken");
+                else r.getStyleClass().add("badge-yapilacak");
                 setGraphic(r);
             }
         });
@@ -812,6 +1172,7 @@ public class GorevTakipFX extends Application {
             PencereYardimcisi.bilgiModal(anaPencere, "Seçim Yok", "Silmek için tablodaki kutucukları işaretleyin veya bir satır seçin.", cssYolu);
             return;
         }
+        if (chkTumunuSec != null) chkTumunuSec.setSelected(false);
         tabloyuGuncelle(aktifKaynakGorevler());
         lblBilgi.setText(silinen + " görev ve geçersiz işlem geçmişi silindi.");
     }
@@ -859,8 +1220,11 @@ public class GorevTakipFX extends Application {
         }
         String noStr = q.toUpperCase().startsWith("G-") ? q.substring(2).trim() : q;
         try {
-            int no = Integer.parseInt(noStr);
-            Gorev g = grup.gorevAra(no);
+            int girilen = Integer.parseInt(noStr);
+            Gorev g = grup.gorevAra(girilen);
+            if (g == null && girilen > 100) {
+                g = grup.gorevAra(girilen - 100);
+            }
             if (g != null) {
                 seciliProje = g.getProje();
                 solMenuyuGuncelle(false);
@@ -901,6 +1265,7 @@ public class GorevTakipFX extends Application {
         if (g.getGorevAdi().toLowerCase(tr).contains(q)) return true;
         if (g.getAciklama().toLowerCase(tr).contains(q)) return true;
         if (g.getGrupAdi().toLowerCase(tr).contains(q)) return true;
+        if (g.getFormatliKod().toLowerCase(tr).contains(q)) return true;
         if (g.getProje() != null && g.getProje().getProjeAdi().toLowerCase(tr).contains(q)) return true;
         if (g.getSorumlu() != null && g.getSorumlu().getUyeAdi().toLowerCase(tr).contains(q)) return true;
         return g.getGosterimDurumu().toLowerCase(tr).contains(q);
@@ -915,7 +1280,7 @@ public class GorevTakipFX extends Application {
     private void yeniGorevAc() {
         if (PencereYardimcisi.yeniGorevModal(anaPencere, grup, seciliProje, cssYolu)) {
             if (anaSayfa.isVisible()) anaSayfayiYenile();
-            else tabloyuGuncelle(aktifKaynakGorevler());
+            else tabloyuGuncelle(detayOncelikSirali ? filtreliSirala(true) : aktifKaynakGorevler());
             lblBilgi.setText("Yeni görev kaydedildi.");
         }
     }
@@ -939,6 +1304,7 @@ public class GorevTakipFX extends Application {
     }
 
     private void tabloyuGuncelle(Gorev[] liste) {
+        if (chkTumunuSec != null) chkTumunuSec.setSelected(false);
         tablo.setItems(FXCollections.observableArrayList(liste));
         tablo.refresh();
         detayOzetGuncelle();
@@ -960,8 +1326,9 @@ public class GorevTakipFX extends Application {
         lblDetayTamam.setText(String.valueOf(tam));
         lblDetayGeciken.setText(String.valueOf(gec));
 
-        lblArcTamam.setText("● Tamamlandı: " + tam);
-        lblArcDevam.setText("● Devam Ediyor: " + dev);
+        lblArcBilgi.setText(tam + " / " + kaynak.length + " görev bitti");
+        lblArcTamam.setText("Tamamlandı (" + tam + ")");
+        lblArcDevam.setText("Devam Ediyor (" + dev + ")");
 
         int yuzde = (kaynak.length == 0) ? 0 : (int) Math.round((double) tam * 100.0 / kaynak.length);
         yarimHalkaCiz(yuzde);
@@ -969,7 +1336,7 @@ public class GorevTakipFX extends Application {
         int undoSayi = grup.undoSayisi();
         if (btnUstUndo != null) btnUstUndo.setText("Geri Al (" + undoSayi + ")");
         if (btnKartUndo != null) btnKartUndo.setText("Geri Al (" + undoSayi + ")");
-        if (btnAltUndo != null) btnAltUndo.setText("Geri Al (" + undoSayi + ")");
+        if (btnAltUndo != null) btnAltUndo.setText("Geri Al (Undo Last Action)");
     }
 
     private void sayfaDegistir(VBox hedef) {

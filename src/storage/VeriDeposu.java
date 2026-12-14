@@ -5,6 +5,7 @@ import model.Gorev;
 import model.GorevDurumu;
 import model.Grup;
 import model.GrupUyesi;
+import model.Kullanici;
 import model.Proje;
 import model.ProjeDurumu;
 
@@ -30,6 +31,12 @@ public class VeriDeposu {
     public void kaydet(Grup grup) {
         try (FileWriter fw = new FileWriter(dosya, StandardCharsets.UTF_8)) {
             fw.write("SAYAC;" + grup.getProjeNoSayac() + ";" + grup.getUyeNoSayac() + ";" + grup.getGorevNoSayac() + "\n");
+            fw.write("OTURUM;" + temizle(grup.getHatirlananEposta()) + ";" + grup.isBeniHatirla() + "\n");
+
+            for (Kullanici k : grup.getKullanicilar()) {
+                fw.write("HESAP;" + temizle(k.getAdSoyad()) + ";" + temizle(k.getEposta()) + ";"
+                        + temizle(k.getSifre()) + ";" + temizle(k.getRol()) + "\n");
+            }
 
             for (Proje p : grup.getProjeler()) {
                 fw.write("PROJE;" + p.getProjeNo() + ";" + temizle(p.getProjeAdi()) + ";"
@@ -78,6 +85,10 @@ public class VeriDeposu {
                             Integer.parseInt(p[2]),
                             Integer.parseInt(p[3])
                     );
+                } else if (p[0].equals("OTURUM") && p.length >= 3) {
+                    grup.oturumAyarla(p[1], Boolean.parseBoolean(p[2]));
+                } else if (p[0].equals("HESAP") && p.length >= 5) {
+                    grup.kullaniciYukle(p[1], p[2], p[3], p[4]);
                 } else if (p[0].equals("PROJE") && p.length >= 5) {
                     grup.projeYukle(Integer.parseInt(p[1]), p[2], p[3], ProjeDurumu.valueOf(p[4]));
                 } else if (p[0].equals("UYE") && p.length >= 4) {
@@ -108,21 +119,35 @@ public class VeriDeposu {
         } finally {
             grup.setYuklemeModu(false);
         }
+
+        if (grup.getKullanicilar().length == 0) {
+            grup.setYuklemeModu(true);
+            grup.kullaniciYukle("Dr. Ahmet Yılmaz", "admin@proje.edu.tr", "1234", "Admin");
+            grup.oturumAyarla("admin@proje.edu.tr", true);
+            grup.setYuklemeModu(false);
+            kaydet(grup);
+        }
     }
 
     private void ornekVeriOlustur(Grup grup) {
         grup.setYuklemeModu(true);
         try {
+            grup.kullaniciYukle("Dr. Ahmet Yılmaz", "admin@proje.edu.tr", "1234", "Admin");
+            grup.oturumAyarla("admin@proje.edu.tr", true);
+
             Proje p1 = grup.projeEkle("AVL Ağacı Görselleştirme", "Grup A");
             Proje p2 = grup.projeEkle("B-Tree İndeksleme", "Grup B");
             Proje p3 = grup.projeEkle("Graph En Kısa Yol Analizi", "Grup C");
             Proje p4 = grup.projeEkle("Huffman Ağacı Sıkıştırma", "Grup D");
+            Proje p5 = grup.projeEkle("Hash Tablosu Simülasyonu", "Grup E");
+            Proje p6 = grup.projeEkle("Trie Akıllı Metin Tamamlama", "Grup F");
 
             GrupUyesi u1 = grup.uyeEkle("Elif Kaya", "Grup A");
             GrupUyesi u2 = grup.uyeEkle("Can Demir", "Grup A");
             GrupUyesi u3 = grup.uyeEkle("Murat Soylu", "Grup B");
             GrupUyesi u4 = grup.uyeEkle("Selin Öztürk", "Grup C");
-            GrupUyesi u5 = grup.uyeEkle("Ahmet Ak", "Grup D");
+            GrupUyesi u5 = grup.uyeEkle("Ahmet Ak", "Grup E");
+            GrupUyesi u6 = grup.uyeEkle("Zeynep Yılmaz", "Grup F");
 
             LocalDate bugun = LocalDate.now();
             grup.gorevEkle(p1, "AVL Dengeleme Algoritması", "Sol-sağ rotasyon adımlarının yazılması",
@@ -131,9 +156,11 @@ public class VeriDeposu {
                     u2, "Grup A", 3, bugun.plusDays(6), GorevDurumu.YAPILACAK);
             grup.gorevEkle(p1, "Ağaç Test Senaryoları", "Birim testlerin hazırlanması",
                     u1, "Grup A", 4, bugun.minusDays(1), GorevDurumu.TAMAMLANDI);
+            grup.gorevEkle(p1, "Rapor ve Karmaşıklık Özeti", "O(log n) analiz tablosu",
+                    u2, "Grup A", 3, bugun.plusDays(2), GorevDurumu.TAMAMLANDI);
 
             grup.gorevEkle(p2, "B-Tree Arama ve Ekleme", "Derece 3 düğüm bölme mantığı",
-                    u3, "Grup B", 3, bugun.plusDays(5), GorevDurumu.YAPILACAK);
+                    u3, "Grup B", 3, bugun.plusDays(5), GorevDurumu.DEVAM_EDIYOR);
             grup.gorevEkle(p2, "Veri Yapıları Raporu", "Karmaşıklık analizi bölümü",
                     u3, "Grup B", 4, bugun.minusDays(2), GorevDurumu.TAMAMLANDI);
 
@@ -143,7 +170,17 @@ public class VeriDeposu {
                     u4, "Grup C", 2, bugun.plusDays(3), GorevDurumu.YAPILACAK);
 
             grup.gorevEkle(p4, "Frekans Tablosu Oluşturma", "Karakter sayımı ve Min-Heap kurulumu",
-                    u5, "Grup D", 2, bugun.minusDays(1), GorevDurumu.TAMAMLANDI);
+                    u2, "Grup D", 2, bugun.minusDays(1), GorevDurumu.TAMAMLANDI);
+            grup.gorevEkle(p4, "Sıkıştırma Çıktı Modülü", "Bit bazlı kodlama testi",
+                    u2, "Grup D", 3, bugun.minusDays(1), GorevDurumu.TAMAMLANDI);
+
+            grup.gorevEkle(p5, "Çakışma Zinciri Testleri", "Separate chaining performans ölçümü",
+                    u5, "Grup E", 2, bugun.plusDays(4), GorevDurumu.DEVAM_EDIYOR);
+            grup.gorevEkle(p5, "Hash Fonksiyonu Raporu", "Modüler dağılım analizi",
+                    u5, "Grup E", 3, bugun.minusDays(1), GorevDurumu.TAMAMLANDI);
+
+            grup.gorevEkle(p6, "Trie Önek Ağacı", "Kelime ekleme ve önek arama",
+                    u6, "Grup F", 2, bugun.plusDays(7), GorevDurumu.YAPILACAK);
         } finally {
             grup.setYuklemeModu(false);
         }

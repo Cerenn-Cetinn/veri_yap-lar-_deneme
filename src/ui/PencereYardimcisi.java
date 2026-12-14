@@ -13,6 +13,7 @@ import model.Gorev;
 import model.GorevDurumu;
 import model.Grup;
 import model.GrupUyesi;
+import model.Kullanici;
 import model.Proje;
 
 import java.time.LocalDate;
@@ -23,7 +24,7 @@ public class PencereYardimcisi {
     private static final DateTimeFormatter TARIH_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     public static void bilgiModal(Stage sahip, String baslik, String mesaj, String cssYolu) {
-        Stage modal = modalHazirla(sahip, baslik, 410, 210);
+        Stage modal = modalHazirla(sahip, baslik, 420, 210);
 
         VBox kok = new VBox(0);
         kok.getStyleClass().add("modal-root");
@@ -45,7 +46,7 @@ public class PencereYardimcisi {
         alt.setPadding(new Insets(0, 22, 18, 22));
 
         kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 410, 200);
+        Scene sc = new Scene(kok, 420, 200);
         if (cssYolu != null) sc.getStylesheets().add(cssYolu);
         modal.setScene(sc);
         modal.showAndWait();
@@ -94,9 +95,125 @@ public class PencereYardimcisi {
         return sonuc[0];
     }
 
+    public static void sifreSifirlaModal(Stage sahip, Grup grup, String varsayilanEposta, String cssYolu) {
+        Stage modal = modalHazirla(sahip, "Şifre Sıfırlama", 440, 295);
+
+        VBox kok = new VBox(0);
+        kok.getStyleClass().add("modal-root");
+        HBox header = headerOlustur("Şifremi Unuttum", "Kayıtlı e-posta adresiniz için yeni şifre belirleyin.", modal);
+
+        Label lMail = new Label("E-posta Adresi");
+        lMail.getStyleClass().add("field-label");
+        TextField tfMail = new TextField(varsayilanEposta != null ? varsayilanEposta : "");
+        tfMail.setPromptText("ornek@proje.edu.tr");
+        tfMail.getStyleClass().add("dark-input");
+
+        Label lYeni = new Label("Yeni Şifre");
+        lYeni.getStyleClass().add("field-label");
+        PasswordField pfYeni = new PasswordField();
+        pfYeni.setPromptText("En az 4 karakter");
+        pfYeni.getStyleClass().add("dark-input");
+
+        VBox orta = new VBox(8, lMail, tfMail, lYeni, pfYeni);
+        orta.setPadding(new Insets(16, 22, 14, 22));
+
+        Button btnIptal = new Button("İptal");
+        btnIptal.getStyleClass().add("btn-dark");
+        btnIptal.setOnAction(e -> modal.close());
+
+        Button btnKaydet = new Button("Şifreyi Güncelle");
+        btnKaydet.getStyleClass().add("btn-blue");
+        btnKaydet.setOnAction(e -> {
+            String mail = tfMail.getText().trim();
+            String sifre = pfYeni.getText().trim();
+            if (mail.isEmpty() || sifre.length() < 4) {
+                bilgiModal(modal, "Eksik Bilgi", "Geçerli bir e-posta ve en az 4 karakterli yeni şifre girin.", cssYolu);
+                return;
+            }
+            if (!grup.sifreGuncelle(mail, sifre)) {
+                bilgiModal(modal, "Hesap Bulunamadı", "Bu e-posta adresine ait kayıtlı hesap bulunamadı.", cssYolu);
+                return;
+            }
+            modal.close();
+            bilgiModal(sahip, "Şifre Güncellendi", mail + " hesabı için yeni şifreniz kaydedildi.", cssYolu);
+        });
+
+        HBox alt = new HBox(10, btnIptal, btnKaydet);
+        alt.setAlignment(Pos.CENTER_RIGHT);
+        alt.setPadding(new Insets(4, 22, 18, 22));
+
+        kok.getChildren().addAll(header, orta, alt);
+        Scene sc = new Scene(kok, 440, 295);
+        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
+        modal.setScene(sc);
+        modal.showAndWait();
+    }
+
+    public static int profilModal(Stage sahip, Grup grup, String aktifAd, String cssYolu) {
+        // 0: iptal, 1: ad guncellendi, 2: cikis yap
+        final int[] sonuc = {0};
+        Kullanici k = grup.getAktifKullanici();
+
+        Stage modal = modalHazirla(sahip, "Kullanıcı Profili", 430, 275);
+        VBox kok = new VBox(0);
+        kok.getStyleClass().add("modal-root");
+
+        String altYazi = (k != null && !k.getEposta().isEmpty())
+                ? k.getEposta() + " • " + k.getRol()
+                : "Üst panel kullanıcı ayarları";
+        HBox header = headerOlustur("Kullanıcı Profili", altYazi, modal);
+
+        Label lAd = new Label("Ad Soyad");
+        lAd.getStyleClass().add("field-label");
+        TextField tfAd = new TextField(k != null ? k.getAdSoyad() : aktifAd);
+        tfAd.getStyleClass().add("dark-input");
+
+        VBox orta = new VBox(8, lAd, tfAd);
+        orta.setPadding(new Insets(16, 22, 14, 22));
+
+        Button btnCikis = new Button("Çıkış Yap");
+        btnCikis.getStyleClass().add("btn-danger-dark");
+        btnCikis.setOnAction(e -> {
+            sonuc[0] = 2;
+            modal.close();
+        });
+
+        Region bos = new Region();
+        HBox.setHgrow(bos, Priority.ALWAYS);
+
+        Button btnIptal = new Button("İptal");
+        btnIptal.getStyleClass().add("btn-dark");
+        btnIptal.setOnAction(e -> modal.close());
+
+        Button btnKaydet = new Button("Kaydet");
+        btnKaydet.getStyleClass().add("btn-blue");
+        btnKaydet.setOnAction(e -> {
+            String yeniAd = tfAd.getText().trim();
+            if (!yeniAd.isEmpty()) {
+                if (k != null) {
+                    k.setAdSoyad(yeniAd);
+                    grup.verileriKaydet();
+                }
+                sonuc[0] = 1;
+                modal.close();
+            }
+        });
+
+        HBox alt = new HBox(10, btnCikis, bos, btnIptal, btnKaydet);
+        alt.setAlignment(Pos.CENTER_LEFT);
+        alt.setPadding(new Insets(4, 22, 18, 22));
+
+        kok.getChildren().addAll(header, orta, alt);
+        Scene sc = new Scene(kok, 430, 260);
+        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
+        modal.setScene(sc);
+        modal.showAndWait();
+        return sonuc[0];
+    }
+
     public static boolean yeniProjeModal(Stage sahip, Grup grup, String cssYolu) {
         final boolean[] eklendi = {false};
-        Stage modal = modalHazirla(sahip, "Yeni Proje Oluştur", 460, 345);
+        Stage modal = modalHazirla(sahip, "Yeni Proje Oluştur", 460, 360);
 
         VBox kok = new VBox(0);
         kok.getStyleClass().add("modal-root");
@@ -179,10 +296,10 @@ public class PencereYardimcisi {
         boolean duzenlemeModu = (duzenlenen != null);
         String baslik = duzenlemeModu ? "Görevi Düzenle" : "Yeni Görev Oluştur";
         String altBaslik = duzenlemeModu
-                ? "G-" + duzenlenen.getGorevNo() + " numaralı görevin kriterlerini, grubunu ve üyelerini güncelleyin."
+                ? duzenlenen.getFormatliKod() + " numaralı görevin kriterlerini, grubunu ve üyelerini güncelleyin."
                 : "Proje, sorumlu, öncelik ve teslim tarihini belirleyerek yeni görev kaydı oluşturun.";
 
-        Stage modal = modalHazirla(sahip, baslik, 575, duzenlemeModu ? 585 : 635);
+        Stage modal = modalHazirla(sahip, baslik, 575, duzenlemeModu ? 595 : 655);
 
         VBox kok = new VBox(0);
         kok.getStyleClass().add("modal-root");
@@ -192,7 +309,6 @@ public class PencereYardimcisi {
         VBox form = new VBox(12);
         form.setPadding(new Insets(16, 22, 14, 22));
 
-        // Yeni görevde proje seçimi
         ComboBox<Proje> cbProje = new ComboBox<>(FXCollections.observableArrayList(grup.getProjeler()));
         cbProje.getStyleClass().add("dark-combo");
         cbProje.setMaxWidth(Double.MAX_VALUE);
@@ -205,15 +321,13 @@ public class PencereYardimcisi {
             form.getChildren().add(new VBox(5, lProje, cbProje));
         }
 
-        // Görev Adı
-        Label lAd = new Label("Görev Adı");
+        Label lAd = new Label("Görev Adı / Açıklama");
         lAd.getStyleClass().add("field-label");
         TextField tfAd = new TextField(duzenlemeModu ? duzenlenen.getGorevAdi() : "");
         tfAd.setPromptText("Görev adını yazın...");
         tfAd.getStyleClass().add("dark-input");
         form.getChildren().add(new VBox(5, lAd, tfAd));
 
-        // Sorumlu | Grup Adı
         String baslangicGrup = duzenlemeModu
                 ? duzenlenen.getGrupAdi()
                 : (cbProje.getValue() != null ? cbProje.getValue().getGrupAdi() : "Grup A");
@@ -241,7 +355,6 @@ public class PencereYardimcisi {
 
         form.getChildren().add(new HBox(14, sorBlok, grupBlok));
 
-        // Öncelik | Teslim Tarihi | Durum
         Label lOnc = new Label("Öncelik");
         lOnc.getStyleClass().add("field-label");
         ComboBox<String> cbOncelik = new ComboBox<>(FXCollections.observableArrayList("Kritik", "Yüksek", "Normal", "Düşük"));
@@ -276,7 +389,6 @@ public class PencereYardimcisi {
 
         form.getChildren().add(new HBox(12, oncBlok, tarBlok, durBlok));
 
-        // Grup Üyeleri chip kutusu
         Label lUyelerBas = new Label("Grup Üyeleri (" + baslangicGrup + ")");
         lUyelerBas.getStyleClass().add("field-label");
         FlowPane chipAlani = new FlowPane(8, 8);
@@ -298,7 +410,7 @@ public class PencereYardimcisi {
             for (int i = 0; i < uyeler.length; i++) {
                 GrupUyesi u = uyeler[i];
                 boolean liderMi = (seciliSorumlu != null && seciliSorumlu.getUyeNo() == u.getUyeNo());
-                Label uAd = new Label(liderMi ? u.getUyeAdi() + " (Sorumlu)" : u.getUyeAdi());
+                Label uAd = new Label(liderMi ? u.getUyeAdi() + " (Lider)" : u.getUyeAdi());
                 uAd.setStyle("-fx-text-fill: #E2E8F0; -fx-font-size: 11.5px;");
 
                 Button xBtn = new Button("×");
@@ -341,11 +453,10 @@ public class PencereYardimcisi {
         cbGrup.getEditor().textProperty().addListener((obs, oldV, newV) -> chipleriYenile[0].run());
         chipleriYenile[0].run();
 
-        Label lIpucu = new Label("Grup üyelerini ekleyin veya görevi bulunmayan üyeleri çıkarın.");
+        Label lIpucu = new Label("Grup üyelerini ekleyin veya çıkarın.");
         lIpucu.getStyleClass().add("muted-text");
         form.getChildren().add(new VBox(5, lUyelerBas, chipAlani, lIpucu));
 
-        // Açıklama / Notlar
         Label lAcik = new Label("Açıklama / Notlar");
         lAcik.getStyleClass().add("field-label");
         TextArea taNotlar = new TextArea(duzenlemeModu ? duzenlenen.getAciklama() : "");
@@ -355,7 +466,6 @@ public class PencereYardimcisi {
         taNotlar.getStyleClass().add("dark-textarea");
         form.getChildren().add(new VBox(5, lAcik, taNotlar));
 
-        // Alt butonlar
         Button btnIptal = new Button("İptal");
         btnIptal.getStyleClass().add("btn-dark");
         btnIptal.setOnAction(e -> modal.close());
@@ -400,7 +510,7 @@ public class PencereYardimcisi {
         footer.setPadding(new Insets(4, 22, 18, 22));
 
         kok.getChildren().addAll(header, form, footer);
-        Scene sc = new Scene(kok, 575, duzenlemeModu ? 585 : 645);
+        Scene sc = new Scene(kok, 575, duzenlemeModu ? 595 : 655);
         if (cssYolu != null) sc.getStylesheets().add(cssYolu);
         modal.setScene(sc);
         modal.showAndWait();

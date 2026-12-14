@@ -58,7 +58,7 @@ public class Gorev {
     }
 
     public String getFormatliKod() {
-        return "G-" + gorevNo;
+        return "G-" + (100 + gorevNo);
     }
 
     public int getGorevNo() { return gorevNo; }

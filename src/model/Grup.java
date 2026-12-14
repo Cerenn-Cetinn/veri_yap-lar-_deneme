@@ -251,6 +251,33 @@ public class Grup {
         return projeEkle(projeAdi, "Grup A");
     }
 
+    public boolean projeSil(int projeNo) {
+        int hedefIndeks = -1;
+        for (int i = 0; i < projeSayisi; i++) {
+            if (projeler[i].getProjeNo() == projeNo) {
+                hedefIndeks = i;
+                break;
+            }
+        }
+        if (hedefIndeks == -1) return false;
+
+        Gorev[] bagliGorevler = gorevHashTablosu.projeyeGoreAra(projeNo);
+        for (int i = 0; i < bagliGorevler.length; i++) {
+            int gNo = bagliGorevler[i].getGorevNo();
+            gorevListesi.sil(gNo);
+            gorevHashTablosu.sil(gNo);
+            oncelikKuyrugu.removeByGorevNo(gNo);
+            undoStack.gorevGecmisiniTemizle(gNo);
+        }
+
+        for (int i = hedefIndeks; i < projeSayisi - 1; i++) {
+            projeler[i] = projeler[i + 1];
+        }
+        projeler[--projeSayisi] = null;
+        verileriKaydet();
+        return true;
+    }
+
     public Proje[] getProjeler() {
         Proje[] sonuc = new Proje[projeSayisi];
         for (int i = 0; i < projeSayisi; i++) sonuc[i] = projeler[i];

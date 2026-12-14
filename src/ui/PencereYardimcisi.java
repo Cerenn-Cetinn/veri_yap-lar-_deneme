@@ -52,6 +52,45 @@ public class PencereYardimcisi {
         modal.showAndWait();
     }
 
+    public static boolean onayModal(Stage sahip, String baslik, String mesaj, String onayMetni, String cssYolu) {
+        final boolean[] onay = {false};
+        Stage modal = modalHazirla(sahip, baslik, 440, 220);
+
+        VBox kok = new VBox(0);
+        kok.getStyleClass().add("modal-root");
+
+        HBox header = headerOlustur(baslik, "", modal);
+
+        Label lMesaj = new Label(mesaj);
+        lMesaj.setWrapText(true);
+        lMesaj.setStyle("-fx-text-fill: #CBD5E1; -fx-font-size: 13px;");
+        VBox orta = new VBox(lMesaj);
+        orta.setPadding(new Insets(18, 22, 16, 22));
+        VBox.setVgrow(orta, Priority.ALWAYS);
+
+        Button btnIptal = new Button("İptal");
+        btnIptal.getStyleClass().add("btn-dark");
+        btnIptal.setOnAction(e -> modal.close());
+
+        Button btnOnay = new Button(onayMetni);
+        btnOnay.getStyleClass().add("btn-danger-dark");
+        btnOnay.setOnAction(e -> {
+            onay[0] = true;
+            modal.close();
+        });
+
+        HBox alt = new HBox(10, btnIptal, btnOnay);
+        alt.setAlignment(Pos.CENTER_RIGHT);
+        alt.setPadding(new Insets(0, 22, 18, 22));
+
+        kok.getChildren().addAll(header, orta, alt);
+        Scene sc = new Scene(kok, 440, 220);
+        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
+        modal.setScene(sc);
+        modal.showAndWait();
+        return onay[0];
+    }
+
     public static String tekSatirSor(Stage sahip, String baslik, String altYazi, String etiket, String varsayilan, String cssYolu) {
         final String[] sonuc = {null};
         Stage modal = modalHazirla(sahip, baslik, 420, 235);

@@ -557,6 +557,15 @@ public class GorevTakipFX extends Application {
             btnGeri.setOnAction(e -> anaSayfayiAc());
 
             solUstAlan.getChildren().addAll(kutu, btnGeri);
+            if (seciliProje != null) {
+                Proje silinecek = seciliProje;
+                Button btnProjeSil = new Button("Projeyi Sil");
+                btnProjeSil.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.COP, "#F87171", 0.65));
+                btnProjeSil.getStyleClass().add("btn-danger-dark");
+                btnProjeSil.setMaxWidth(Double.MAX_VALUE);
+                btnProjeSil.setOnAction(e -> projeyiSilOnayli(silinecek));
+                solUstAlan.getChildren().add(btnProjeSil);
+            }
         }
     }
 
@@ -810,6 +819,20 @@ public class GorevTakipFX extends Application {
         Label lBaslik = new Label("P#" + p.getProjeNo() + " - " + p.getProjeAdi());
         lBaslik.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 15.5px; -fx-font-weight: bold;");
         lBaslik.setWrapText(true);
+        HBox.setHgrow(lBaslik, Priority.ALWAYS);
+
+        Button btnSil = new Button();
+        btnSil.setGraphic(SimgeYardimcisi.ikon(SimgeYardimcisi.COP, "#F87171", 0.62));
+        btnSil.getStyleClass().addAll("icon-action-btn", "icon-delete-btn");
+        btnSil.setTooltip(new Tooltip("Projeyi Sil"));
+        btnSil.setOnMouseClicked(ev -> ev.consume());
+        btnSil.setOnAction(ev -> {
+            ev.consume();
+            projeyiSilOnayli(p);
+        });
+
+        HBox baslikSatiri = new HBox(8, lBaslik, btnSil);
+        baslikSatiri.setAlignment(Pos.TOP_LEFT);
 
         Label lGrup = new Label(p.getGrupAdi() + " - " + ilkSorumlu);
         lGrup.getStyleClass().add("muted-text");
@@ -824,9 +847,28 @@ public class GorevTakipFX extends Application {
         Label lGorev = new Label(liste.length + " Görev");
         lGorev.getStyleClass().add("muted-text");
 
-        kart.getChildren().addAll(lBaslik, lGrup, lYuzde, pb, lGorev);
+        kart.getChildren().addAll(baslikSatiri, lGrup, lYuzde, pb, lGorev);
         kart.setOnMouseClicked(e -> projeyiAc(p));
         return kart;
+    }
+
+    private void projeyiSilOnayli(Proje p) {
+        if (p == null) return;
+        int gorevAdedi = grup.projeyeGoreGorevler(p.getProjeNo()).length;
+        String mesaj = "\"P#" + p.getProjeNo() + " - " + p.getProjeAdi() + "\" projesi";
+        if (gorevAdedi > 0) {
+            mesaj += " ve bağlı " + gorevAdedi + " görev";
+        }
+        mesaj += " kalıcı olarak silinecek. Devam edilsin mi?";
+
+        if (!PencereYardimcisi.onayModal(anaPencere, "Projeyi Sil", mesaj, "Projeyi Sil", cssYolu)) {
+            return;
+        }
+
+        if (grup.projeSil(p.getProjeNo())) {
+            anaSayfayiAc();
+            lblBilgi.setText("P#" + p.getProjeNo() + " projesi silindi.");
+        }
     }
 
     private void projeyiAc(Proje p) {

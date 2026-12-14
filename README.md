@@ -1,4 +1,4 @@
-# Öğrenci Proje ve Görev Takip Sistemi (JavaFX Sürümü)
+# Öğrenci Proje ve Görev Takip Sistemi
 
 ## Proje Genel Tanımı
 
@@ -18,8 +18,9 @@ Bir proje grubunun görevlerini sorumlu, öncelik ve teslim tarihiyle takip eden
 ## Kullanılan Teknolojiler
 
 1. Dil: Java
-2. Arayüz: JavaFX + CSS
-3. Sürüm Kontrolü: GitHub
+2. Arayüz: JavaFX
+3. Veri Depolama: Projeye özel uzantılı metin dosyası (`gorev_takip.ogt`)
+4. Sürüm Kontrolü: GitHub
 
 ---
 
@@ -32,31 +33,33 @@ Bir proje grubunun görevlerini sorumlu, öncelik ve teslim tarihiyle takip eden
 
 ---
 
+## Veri Kaydetme ve Yükleme (`.ogt`)
+
+Projede hazır veritabanı kullanılmamıştır. Tüm projeler, ekip üyeleri, sorumlular, görevler ve geri alma kayıtları proje klasöründeki **`gorev_takip.ogt`** dosyasında saklanır. Program açıldığında bu dosyadaki veriler otomatik olarak 4 veri yapısına yüklenir; her kaydetme, güncelleme, silme ve geri alma işleminde dosya anlık olarak güncellenir.
+
+---
+
 ## Proje Temel Klasör Yapısı
 
 ```text
 veri_yap-lar-_deneme/
-├── pom.xml
 ├── src/
 │   ├── model/           # Gorev, Proje, Grup, GrupUyesi, GrupSorumlusu, durum enumları
 │   ├── datastructures/  # GorevLinkedList, GorevHashTablosu, TaskPriorityQueue, UndoStack
-│   ├── storage/         # VeriDeposu (kalıcı dosya kaydı)
+│   ├── storage/         # VeriDeposu (.ogt dosya okuma/yazma)
 │   ├── ui/              # GorevTakipFX (JavaFX arayüzü) ve style.css
 │   └── Main.java        # Çalıştırma dosyası
+├── calistir_javafx.bat
 ├── README.md
 └── .gitignore
 ```
 
 ## Çalıştırma
 
-### 1) Maven ile (IntelliJ IDEA / VS Code)
-```bash
-mvn javafx:run
-```
+Windows üzerinde tek tıkla çalıştırmak için `calistir_javafx.bat` dosyasını çalıştırabilir veya terminalden:
 
-### 2) JavaFX SDK ile (Terminal)
-JavaFX SDK (`openjfx.io`) indirdikten sonra:
 ```bash
-javac --module-path "C:\javafx-sdk\lib" --add-modules javafx.controls -encoding UTF-8 -d out src/model/*.java src/datastructures/*.java src/storage/*.java src/ui/*.java src/Main.java
-java --module-path "C:\javafx-sdk\lib" --add-modules javafx.controls -cp out Main
+javac --module-path "C:\Users\Ceren\javafx-sdk\javafx-sdk-21.0.5\lib" --add-modules javafx.controls -encoding UTF-8 -d out src/model/*.java src/datastructures/*.java src/storage/*.java src/ui/*.java src/Main.java
+copy src\ui\style.css out\ui\style.css
+java --module-path "C:\Users\Ceren\javafx-sdk\javafx-sdk-21.0.5\lib" --add-modules javafx.controls -cp out Main
 ```

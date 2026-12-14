@@ -152,19 +152,6 @@
     -fx-padding: 14 16 14 16;
 }
 
-.kpi-light-strip {
-    -fx-background-color: linear-gradient(to right, #DFF5F2, #EAF6FA, #E6F4F1);
-    -fx-background-radius: 14;
-    -fx-padding: 12 14 12 14;
-}
-
-.kpi-white-card {
-    -fx-background-color: #FFFFFF;
-    -fx-background-radius: 12;
-    -fx-padding: 12 16 12 16;
-    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 8, 0, 0, 2);
-}
-
 .card-title {
     -fx-text-fill: #8A9BAC;
     -fx-font-size: 12px;

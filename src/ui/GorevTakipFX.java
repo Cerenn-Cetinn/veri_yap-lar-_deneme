@@ -91,7 +91,7 @@ public class GorevTakipFX extends Application {
 
     @Override
     public void start(Stage stage) {
-        VeriDeposu depo = new VeriDeposu("vy006_veriler.txt");
+        VeriDeposu depo = new VeriDeposu("gorev_takip.ogt");
         grup.veriDeposuBagla(depo);
 
         URL cssUrl = getClass().getResource("/ui/style.css");
@@ -469,14 +469,12 @@ public class GorevTakipFX extends Application {
         HBox ustFiltre = new HBox(8, pTumu, pYap, pDev, pTam, pGec, r1, btnOnc, btnTar);
         ustFiltre.setAlignment(Pos.CENTER_LEFT);
 
-        // 4 Beyaz KPI Kartı (1.png'deki açık turkuaz şerit içinde 4 kart)
-        HBox beyazKartlar = new HBox(14,
-                beyazKpiKart("Toplam görev", lblDetayToplam, "#0F172A", "#E2E8F0"),
-                beyazKpiKart("Devam ediyor", lblDetayDevam, "#1D4ED8", "#DBEAFE"),
-                beyazKpiKart("Tamamlandı", lblDetayTamam, "#059669", "#D1FAE5"),
-                beyazKpiKart("Geciken", lblDetayGeciken, "#DC2626", "#FEE2E2")
+        HBox detayKartlar = new HBox(12,
+                detayKpiKart("Toplam görev", lblDetayToplam, "#FFFFFF", "#1E3A5F", "#60A5FA"),
+                detayKpiKart("Devam ediyor", lblDetayDevam, "#FFFFFF", "#1B3352", "#38BDF8"),
+                detayKpiKart("Tamamlandı", lblDetayTamam, "#FFFFFF", "#133632", "#2DD4BF"),
+                detayKpiKart("Geciken", lblDetayGeciken, "#FFFFFF", "#3B1D24", "#F87171")
         );
-        beyazKartlar.getStyleClass().add("kpi-light-strip");
 
         // Sol: Görev Listesi ve Durum Yönetimi Kartı (1.png)
         Label lTabloBaslik = new Label("Görev Listesi ve Durum Yönetimi");
@@ -546,28 +544,28 @@ public class GorevTakipFX extends Application {
         HBox altBolum = new HBox(14, tabloKarti, grafikKarti);
         VBox.setVgrow(altBolum, Priority.ALWAYS);
 
-        ana.getChildren().addAll(lblDetayBaslik, ustFiltre, beyazKartlar, altBolum);
+        ana.getChildren().addAll(lblDetayBaslik, ustFiltre, detayKartlar, altBolum);
         return ana;
     }
 
-    private HBox beyazKpiKart(String etiket, Label sayi, String renkHex, String ikonBgHex) {
+    private HBox detayKpiKart(String etiket, Label sayi, String sayiRenk, String ikonBg, String noktaRenk) {
         HBox kart = new HBox(12);
-        kart.getStyleClass().add("kpi-white-card");
+        kart.getStyleClass().add("kpi-dark-card");
         kart.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(kart, Priority.ALWAYS);
 
         Region nokta = new Region();
         nokta.setPrefSize(12, 12);
         nokta.setMaxSize(12, 12);
-        nokta.setStyle("-fx-background-color: " + renkHex + "; -fx-background-radius: 12;");
+        nokta.setStyle("-fx-background-color: " + noktaRenk + "; -fx-background-radius: 12;");
         StackPane ikon = new StackPane(nokta);
-        ikon.setPrefSize(36, 36);
-        ikon.setMinSize(36, 36);
-        ikon.setStyle("-fx-background-color: " + ikonBgHex + "; -fx-background-radius: 10;");
+        ikon.setPrefSize(38, 38);
+        ikon.setMinSize(38, 38);
+        ikon.setStyle("-fx-background-color: " + ikonBg + "; -fx-background-radius: 10;");
 
-        sayi.setStyle("-fx-text-fill: #0F172A; -fx-font-size: 22px; -fx-font-weight: bold;");
+        sayi.setStyle("-fx-text-fill: " + sayiRenk + "; -fx-font-size: 22px; -fx-font-weight: bold;");
         Label l = new Label(etiket);
-        l.setStyle("-fx-text-fill: #64748B; -fx-font-size: 12px;");
+        l.getStyleClass().add("muted-text");
 
         kart.getChildren().addAll(ikon, new VBox(1, sayi, l));
         return kart;

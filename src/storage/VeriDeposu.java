@@ -20,7 +20,7 @@ public class VeriDeposu {
     private final File dosya;
 
     public VeriDeposu(String dosyaAdi) {
-        this.dosya = new File(System.getProperty("user.home"), dosyaAdi);
+        this.dosya = new File(dosyaAdi);
     }
 
     private String temizle(String s) {

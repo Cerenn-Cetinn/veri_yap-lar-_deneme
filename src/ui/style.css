@@ -1,146 +1,390 @@
 .root {
-    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-font-family: "Segoe UI", system-ui, sans-serif;
     -fx-font-size: 13px;
-    -fx-background-color: #F5F7FA;
+    -fx-background-color: #111318;
+    -fx-text-fill: #F1F5F9;
 }
 
-.ust-bar {
-    -fx-background-color: #1B4965;
-    -fx-padding: 14 20 14 20;
+/* Üst Header Bar */
+.top-bar {
+    -fx-background-color: #16181F;
+    -fx-border-color: transparent transparent #242834 transparent;
+    -fx-padding: 14 22 14 22;
 }
 
-.uygulama-baslik {
-    -fx-text-fill: white;
-    -fx-font-size: 18px;
+.brand-title {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 19px;
     -fx-font-weight: bold;
 }
 
-.ozet-yazi {
-    -fx-text-fill: #D9E6F2;
-    -fx-font-size: 12.5px;
+.brand-dot {
+    -fx-text-fill: #F5B041;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
 }
 
-.panel-kutu {
-    -fx-background-color: white;
-    -fx-border-color: #DCE3EA;
+/* Sol Koyu Menü */
+.sidebar {
+    -fx-background-color: #14161C;
+    -fx-border-color: transparent #242834 transparent transparent;
+    -fx-padding: 20 14 18 14;
+}
+
+.nav-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #94A3B8;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 0 3;
+    -fx-cursor: hand;
+    -fx-font-size: 13px;
+}
+
+.nav-btn:hover {
+    -fx-background-color: #1D202A;
+    -fx-text-fill: #F1F5F9;
+}
+
+.nav-btn-active {
+    -fx-background-color: #1D202A;
+    -fx-text-fill: #F5B041;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent transparent transparent #F5B041;
+    -fx-border-width: 0 0 0 3;
+    -fx-background-radius: 0 10 10 0;
+}
+
+.date-card {
+    -fx-background-color: #1A1D26;
+    -fx-border-color: #282C3A;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 10 14 10 14;
+}
+
+.date-label-small {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 11px;
+}
+
+.date-label-main {
+    -fx-text-fill: #E2E8F0;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+}
+
+/* Ana Alan ve Kartlar */
+.main-area {
+    -fx-background-color: #111318;
+    -fx-padding: 20 24 14 24;
+}
+
+.page-title {
+    -fx-text-fill: #F8FAFC;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.muted-text {
+    -fx-text-fill: #8A94A6;
+    -fx-font-size: 12px;
+}
+
+.dark-card {
+    -fx-background-color: #191C24;
+    -fx-border-color: #262A36;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 16 18 16 18;
+}
+
+.card-title {
+    -fx-text-fill: #94A3B8;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.card-big-num {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+/* Filtre Sekme Hapları */
+.pill-tab {
+    -fx-background-color: transparent;
+    -fx-text-fill: #94A3B8;
+    -fx-border-color: #2A2E3B;
     -fx-border-radius: 8;
     -fx-background-radius: 8;
-    -fx-padding: 12;
-}
-
-.bolum-baslik {
-    -fx-font-size: 14px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #1B4965;
-}
-
-.ana-buton {
-    -fx-background-color: #2A6F97;
-    -fx-text-fill: white;
-    -fx-font-weight: bold;
-    -fx-background-radius: 6;
-    -fx-padding: 7 14 7 14;
+    -fx-padding: 6 13 6 13;
+    -fx-font-size: 12px;
     -fx-cursor: hand;
 }
 
-.ana-buton:hover {
-    -fx-background-color: #1B4965;
+.pill-tab:hover {
+    -fx-background-color: #1E222D;
+    -fx-text-fill: #F1F5F9;
 }
 
-.normal-buton {
-    -fx-background-color: #EEF3F7;
-    -fx-text-fill: #243447;
-    -fx-border-color: #CFD8E3;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
-    -fx-padding: 6 12 6 12;
-    -fx-cursor: hand;
-}
-
-.normal-buton:hover {
-    -fx-background-color: #E2EAF1;
-}
-
-.sil-buton {
-    -fx-background-color: #FDECEC;
-    -fx-text-fill: #C62828;
-    -fx-border-color: #F5C2C2;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
-    -fx-padding: 6 12 6 12;
-    -fx-cursor: hand;
-}
-
-.sil-buton:hover {
-    -fx-background-color: #FAD8D8;
-}
-
-.tab-pane .tab-header-area .tab-header-background {
-    -fx-background-color: #EAF0F6;
-}
-
-.tab-pane .tab {
-    -fx-background-color: #DCE6F0;
-    -fx-padding: 6 16 6 16;
-    -fx-background-radius: 6 6 0 0;
-}
-
-.tab-pane .tab:selected {
-    -fx-background-color: #F5F7FA;
-}
-
-.tab-pane .tab:selected .tab-label {
-    -fx-text-fill: #1B4965;
+.pill-tab-active {
+    -fx-background-color: #272B38;
+    -fx-text-fill: #FFFFFF;
+    -fx-border-color: #3B4154;
     -fx-font-weight: bold;
 }
 
+/* Butonlar */
+.btn-amber {
+    -fx-background-color: #F5B041;
+    -fx-text-fill: #111318;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 9;
+    -fx-cursor: hand;
+}
+
+.btn-amber:hover {
+    -fx-background-color: #F7BE63;
+}
+
+.btn-dark {
+    -fx-background-color: #1E222D;
+    -fx-text-fill: #E2E8F0;
+    -fx-border-color: #2E3342;
+    -fx-border-radius: 9;
+    -fx-background-radius: 9;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-padding: 7 13 7 13;
+    -fx-cursor: hand;
+}
+
+.btn-dark:hover {
+    -fx-background-color: #282D3C;
+}
+
+.btn-danger-dark {
+    -fx-background-color: #2C191D;
+    -fx-text-fill: #F87171;
+    -fx-border-color: #4C232B;
+    -fx-border-radius: 9;
+    -fx-background-radius: 9;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-padding: 7 13 7 13;
+    -fx-cursor: hand;
+}
+
+.btn-danger-dark:hover {
+    -fx-background-color: #3D1F25;
+}
+
+/* Arama ve Input */
+.dark-input {
+    -fx-background-color: #1E212B;
+    -fx-border-color: #2E3342;
+    -fx-border-radius: 9;
+    -fx-background-radius: 9;
+    -fx-text-fill: #F1F5F9;
+    -fx-prompt-text-fill: #64748B;
+    -fx-padding: 7 12 7 12;
+}
+
+.dark-input:focused {
+    -fx-border-color: #F5B041;
+}
+
+.dark-combo {
+    -fx-background-color: #1E212B;
+    -fx-border-color: #2E3342;
+    -fx-border-radius: 9;
+    -fx-background-radius: 9;
+}
+
+.dark-combo .list-cell {
+    -fx-background-color: #1E212B;
+    -fx-text-fill: #F1F5F9;
+    -fx-padding: 6 10 6 10;
+}
+
+.dark-combo .list-cell:hover,
+.dark-combo .list-cell:selected {
+    -fx-background-color: #2B3040;
+    -fx-text-fill: #F5B041;
+}
+
+.dark-combo .arrow {
+    -fx-background-color: #94A3B8;
+}
+
+/* İlerleme Çubuğu */
+.progress-bar {
+    -fx-pref-height: 7;
+}
+
+.progress-bar .track {
+    -fx-background-color: #262A36;
+    -fx-background-radius: 8;
+}
+
+.progress-bar .bar {
+    -fx-background-color: #F5B041;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+}
+
+/* Koyu Tablo */
 .table-view {
-    -fx-background-color: white;
-    -fx-border-color: #DCE3EA;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #1E222C;
+    -fx-background-radius: 8 8 0 0;
 }
 
 .table-view .column-header {
-    -fx-background-color: #EDF2F7;
-    -fx-size: 34px;
-    -fx-border-color: transparent transparent #DCE3EA transparent;
+    -fx-background-color: transparent;
+    -fx-size: 38px;
+    -fx-border-color: transparent transparent #282C3A transparent;
 }
 
 .table-view .column-header .label {
-    -fx-text-fill: #243447;
+    -fx-text-fill: #8A94A6;
     -fx-font-weight: bold;
+    -fx-font-size: 11.5px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-view .filler {
+    -fx-background-color: #1E222C;
 }
 
 .table-row-cell {
-    -fx-cell-size: 34px;
+    -fx-cell-size: 42px;
+    -fx-background-color: #191C24;
+    -fx-border-color: transparent transparent #232733 transparent;
 }
 
-.table-row-cell:odd {
-    -fx-background-color: #FAFBFD;
+.table-row-cell .text {
+    -fx-fill: #E2E8F0;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #202430;
 }
 
 .table-row-cell:selected {
-    -fx-background-color: #D8E8F5;
+    -fx-background-color: #272B3B;
 }
 
 .table-row-cell:selected .text {
-    -fx-fill: #102A43;
+    -fx-fill: #FFFFFF;
 }
 
+/* Koyu ListView */
 .list-view {
-    -fx-border-color: #DCE3EA;
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
+    -fx-background-color: #14161D;
+    -fx-border-color: #262A36;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
 }
 
-.text-field, .combo-box, .date-picker {
-    -fx-background-radius: 5;
-    -fx-border-radius: 5;
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #E2E8F0;
+    -fx-padding: 9 12 9 12;
 }
 
-.alt-bilgi {
-    -fx-text-fill: #52657A;
-    -fx-font-size: 12px;
-    -fx-padding: 6 14 8 14;
+.list-cell:hover {
+    -fx-background-color: #1E222D;
+}
+
+.list-cell:selected {
+    -fx-background-color: #272B3B;
+    -fx-text-fill: #F5B041;
+    -fx-font-weight: bold;
+}
+
+/* İnce Koyu ScrollBar */
+.scroll-bar:vertical, .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #2E3342;
+    -fx-background-radius: 8;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #474F66;
+}
+
+.scroll-bar .increment-button, .scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow {
+    -fx-shape: "";
+    -fx-padding: 0;
+}
+
+/* Durum Rozetleri (Koyu Tema Uyumlu) */
+.badge {
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 20;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.badge-todo { -fx-background-color: #252A38; -fx-text-fill: #CBD5E1; }
+.badge-progress { -fx-background-color: #1D2B45; -fx-text-fill: #60A5FA; }
+.badge-done { -fx-background-color: #162E27; -fx-text-fill: #34D399; }
+.badge-late { -fx-background-color: #351A20; -fx-text-fill: #F87171; }
+
+/* Koyu Dialog Pencereleri */
+.dialog-pane {
+    -fx-background-color: #191C24;
+    -fx-border-color: #2A2E3B;
+}
+
+.dialog-pane .label {
+    -fx-text-fill: #CBD5E1;
+}
+
+.dialog-pane .button-bar .button {
+    -fx-background-color: #242836;
+    -fx-text-fill: #F1F5F9;
+    -fx-background-radius: 8;
+    -fx-padding: 7 15 7 15;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.dialog-pane .button-bar .button:default {
+    -fx-background-color: #F5B041;
+    -fx-text-fill: #111318;
+}
+
+/* Sağ Tık Menüsü */
+.context-menu {
+    -fx-background-color: #1E212B;
+    -fx-border-color: #2E3342;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+}
+
+.menu-item .label {
+    -fx-text-fill: #E2E8F0;
+}
+
+.menu-item:focused {
+    -fx-background-color: #2A2F40;
 }

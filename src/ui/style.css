@@ -499,6 +499,77 @@
     -fx-text-fill: #0B1418;
 }
 
+/* Özel Görevi Düzenle Modalı */
+.modal-root {
+    -fx-background-color: #141B24;
+    -fx-border-color: #263547;
+    -fx-border-width: 1;
+}
+
+.modal-header {
+    -fx-border-color: transparent transparent #222F3E transparent;
+    -fx-padding: 18 22 14 22;
+}
+
+.modal-title {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.field-label {
+    -fx-text-fill: #CBD5E1;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.chip-box {
+    -fx-background-color: #111720;
+    -fx-border-color: #2A384A;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 10 8 10;
+}
+
+.member-chip {
+    -fx-background-color: #1F2A38;
+    -fx-border-color: #324256;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-padding: 4 10 4 10;
+}
+
+.btn-dashed {
+    -fx-background-color: transparent;
+    -fx-text-fill: #38BDF8;
+    -fx-border-color: #2A4B6C;
+    -fx-border-style: dashed;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-padding: 4 12 4 12;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.btn-dashed:hover {
+    -fx-background-color: #152638;
+}
+
+.dark-textarea {
+    -fx-control-inner-background: #18212C;
+    -fx-background-color: #18212C;
+    -fx-text-fill: #F1F5F9;
+    -fx-prompt-text-fill: #64748B;
+    -fx-border-color: #2A384A;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.dark-textarea:focused {
+    -fx-border-color: #2DD4BF;
+}
+
 .context-menu {
     -fx-background-color: #18212C;
     -fx-border-color: #2A384A;

@@ -973,38 +973,189 @@ public class GorevTakipFX extends Application {
 
     private void gorevDuzenleAc(Gorev g) {
         if (g == null) return;
-        Dialog<ButtonType> dlg = new Dialog<>();
-        dlg.setTitle("G-" + g.getGorevNo() + " Düzenle");
-        dlg.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-        dialogStille(dlg);
 
-        TextField tfAcik = new TextField(g.getAciklama()); tfAcik.getStyleClass().add("dark-input");
-        ComboBox<GrupUyesi> cbU = new ComboBox<>(FXCollections.observableArrayList(grup.getUyeler()));
-        cbU.getStyleClass().add("dark-combo"); cbU.setValue(g.getEkipUyesi());
+        Stage modal = new Stage();
+        modal.initModality(javafx.stage.Modality.APPLICATION_MODAL);
+        modal.setTitle("Görevi Düzenle");
+        modal.setResizable(false);
+
+        VBox kok = new VBox(0);
+        kok.getStyleClass().add("modal-root");
+
+        // Üst başlık
+        Label lBas = new Label("Görevi Düzenle");
+        lBas.getStyleClass().add("modal-title");
+        Label lAlt = new Label("G-" + g.getGorevNo() + " numaralı görevin kriterlerini, sorumlusunu ve üyelerini güncelleyin.");
+        lAlt.getStyleClass().add("muted-text");
+        VBox baslikSol = new VBox(3, lBas, lAlt);
+
+        Button btnKapat = new Button("✕");
+        btnKapat.getStyleClass().add("nav-btn");
+        btnKapat.setOnAction(e -> modal.close());
+
+        Region rUst = new Region();
+        HBox.setHgrow(rUst, Priority.ALWAYS);
+        HBox header = new HBox(10, baslikSol, rUst, btnKapat);
+        header.getStyleClass().add("modal-header");
+        header.setAlignment(Pos.TOP_LEFT);
+
+        // Form içeriği
+        VBox form = new VBox(14);
+        form.setPadding(new Insets(18, 22, 18, 22));
+
+        // 1) Görev Adı
+        Label lAd = new Label("Görev Adı");
+        lAd.getStyleClass().add("field-label");
+        TextField tfAd = new TextField(g.getGorevAdi());
+        tfAd.getStyleClass().add("dark-input");
+        VBox adBlok = new VBox(6, lAd, tfAd);
+
+        // 2) Sorumlu | Ekip Üyesi
+        Label lSor = new Label("Sorumlu");
+        lSor.getStyleClass().add("field-label");
         ComboBox<GrupSorumlusu> cbS = new ComboBox<>(FXCollections.observableArrayList(grup.getSorumlular()));
-        cbS.getStyleClass().add("dark-combo"); cbS.setValue(g.getSorumlu());
-        ComboBox<String> cbO = new ComboBox<>(FXCollections.observableArrayList("1 - Yüksek", "2 - Orta", "3 - Düşük"));
-        cbO.getStyleClass().add("dark-combo"); cbO.getSelectionModel().select(g.getOncelik() - 1);
+        cbS.getStyleClass().add("dark-combo");
+        cbS.setMaxWidth(Double.MAX_VALUE);
+        cbS.setValue(g.getSorumlu());
+        VBox sorBlok = new VBox(6, lSor, cbS);
+        HBox.setHgrow(sorBlok, Priority.ALWAYS);
+
+        Label lUye = new Label("Ekip Üyesi");
+        lUye.getStyleClass().add("field-label");
+        ComboBox<GrupUyesi> cbU = new ComboBox<>(FXCollections.observableArrayList(grup.getUyeler()));
+        cbU.getStyleClass().add("dark-combo");
+        cbU.setMaxWidth(Double.MAX_VALUE);
+        cbU.setValue(g.getEkipUyesi());
+        VBox uyeBlok = new VBox(6, lUye, cbU);
+        HBox.setHgrow(uyeBlok, Priority.ALWAYS);
+
+        HBox satir2 = new HBox(14, sorBlok, uyeBlok);
+
+        // 3) Öncelik | Teslim Tarihi | Durum
+        Label lOnc = new Label("Öncelik");
+        lOnc.getStyleClass().add("field-label");
+        ComboBox<String> cbO = new ComboBox<>(FXCollections.observableArrayList("Yüksek", "Orta", "Düşük"));
+        cbO.getStyleClass().add("dark-combo");
+        cbO.setMaxWidth(Double.MAX_VALUE);
+        cbO.getSelectionModel().select(Math.max(0, Math.min(2, g.getOncelik() - 1)));
+        VBox oncBlok = new VBox(6, lOnc, cbO);
+        HBox.setHgrow(oncBlok, Priority.ALWAYS);
+
+        Label lTar = new Label("Teslim Tarihi");
+        lTar.getStyleClass().add("field-label");
         DatePicker dpT = new DatePicker(g.getTeslimTarihi());
+        dpT.setMaxWidth(Double.MAX_VALUE);
+        VBox tarBlok = new VBox(6, lTar, dpT);
+        HBox.setHgrow(tarBlok, Priority.ALWAYS);
+
+        Label lDur = new Label("Durum");
+        lDur.getStyleClass().add("field-label");
         ComboBox<GorevDurumu> cbD = new ComboBox<>(FXCollections.observableArrayList(GorevDurumu.values()));
-        cbD.getStyleClass().add("dark-combo"); cbD.setValue(g.getGorevDurumu());
+        cbD.getStyleClass().add("dark-combo");
+        cbD.setMaxWidth(Double.MAX_VALUE);
+        cbD.setValue(g.getGorevDurumu());
+        VBox durBlok = new VBox(6, lDur, cbD);
+        HBox.setHgrow(durBlok, Priority.ALWAYS);
 
-        GridPane grid = new GridPane();
-        grid.setHgap(12); grid.setVgap(10); grid.setPadding(new Insets(16));
-        grid.addRow(0, new Label("Açıklama:"), tfAcik);
-        grid.addRow(1, new Label("Ekip Üyesi:"), cbU);
-        grid.addRow(2, new Label("Sorumlu:"), cbS);
-        grid.addRow(3, new Label("Öncelik:"), cbO);
-        grid.addRow(4, new Label("Teslim Tarihi:"), dpT);
-        grid.addRow(5, new Label("Durum:"), cbD);
-        dlg.getDialogPane().setContent(grid);
+        HBox satir3 = new HBox(12, oncBlok, tarBlok, durBlok);
 
-        if (dlg.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK && dpT.getValue() != null) {
-            grup.gorevBilgileriniGuncelle(g.getGorevNo(), tfAcik.getText().trim(), cbU.getValue(), cbS.getValue(),
-                    cbO.getSelectionModel().getSelectedIndex() + 1, dpT.getValue(), cbD.getValue());
+        // 4) Grup Üyeleri chip kutusu (+ Üye Ekle / × çıkar)
+        Label lUyelerBas = new Label("Ekip Üyeleri");
+        lUyelerBas.getStyleClass().add("field-label");
+        FlowPane chipAlani = new FlowPane(8, 8);
+        chipAlani.getStyleClass().add("chip-box");
+        Runnable chipleriYenile = new Runnable() {
+            @Override
+            public void run() {
+                chipAlani.getChildren().clear();
+                for (GrupUyesi u : grup.getUyeler()) {
+                    Label uAd = new Label(u.getUyeAdi());
+                    uAd.setStyle("-fx-text-fill: #E2E8F0; -fx-font-size: 11.5px;");
+                    Button xBtn = new Button("×");
+                    xBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: #94A3B8; -fx-padding: 0 0 0 4; -fx-cursor: hand;");
+                    xBtn.setOnAction(ev -> {
+                        if (!grup.uyeSil(u.getUyeNo())) {
+                            uyari("Üye Kaldırılamadı", "Üzerinde görev bulunan ekip üyesi silinemez.");
+                        } else {
+                            GrupUyesi sec = cbU.getValue();
+                            cbU.setItems(FXCollections.observableArrayList(grup.getUyeler()));
+                            if (sec != null && sec.getUyeNo() != u.getUyeNo()) cbU.setValue(sec);
+                            else if (!cbU.getItems().isEmpty()) cbU.getSelectionModel().selectFirst();
+                            listeleriYenile();
+                            run();
+                        }
+                    });
+                    HBox chip = new HBox(4, uAd, xBtn);
+                    chip.getStyleClass().add("member-chip");
+                    chip.setAlignment(Pos.CENTER_LEFT);
+                    chipAlani.getChildren().add(chip);
+                }
+                Button btnUyeEkle = new Button("+ Üye Ekle");
+                btnUyeEkle.getStyleClass().add("btn-dashed");
+                btnUyeEkle.setOnAction(ev -> {
+                    TextInputDialog td = new TextInputDialog();
+                    td.setTitle("Yeni Ekip Üyesi");
+                    td.setHeaderText(null);
+                    td.setContentText("Ekip üyesi adı:");
+                    dialogStille(td);
+                    td.showAndWait().map(String::trim).filter(s -> !s.isEmpty()).ifPresent(ad -> {
+                        GrupUyesi yeni = grup.uyeEkle(ad);
+                        cbU.setItems(FXCollections.observableArrayList(grup.getUyeler()));
+                        cbU.setValue(yeni);
+                        listeleriYenile();
+                        run();
+                    });
+                });
+                chipAlani.getChildren().add(btnUyeEkle);
+            }
+        };
+        chipleriYenile.run();
+
+        Label lUyeIpucu = new Label("Ekip üyelerini ekleyin veya görevi olmayan üyeleri çıkarın.");
+        lUyeIpucu.getStyleClass().add("muted-text");
+        VBox chipBlok = new VBox(6, lUyelerBas, chipAlani, lUyeIpucu);
+
+        // 5) Açıklama / Notlar
+        Label lAcik = new Label("Açıklama / Notlar");
+        lAcik.getStyleClass().add("field-label");
+        TextArea taAcik = new TextArea(g.getAciklama());
+        taAcik.setPromptText("Görevle ilgili ek notlar...");
+        taAcik.setPrefRowCount(3);
+        taAcik.setWrapText(true);
+        taAcik.getStyleClass().add("dark-textarea");
+        VBox acikBlok = new VBox(6, lAcik, taAcik);
+
+        // Alt butonlar
+        Button btnIptal = koyuButon("İptal", modal::close);
+        Button btnKaydet = new Button("Değişiklikleri Kaydet");
+        btnKaydet.getStyleClass().add("btn-mavi");
+        btnKaydet.setOnAction(e -> {
+            String yeniAd = tfAd.getText().trim();
+            if (yeniAd.isEmpty() || dpT.getValue() == null || cbU.getValue() == null || cbS.getValue() == null) {
+                uyari("Uyarı", "Görev adı, ekip üyesi, sorumlu ve teslim tarihi boş bırakılamaz.");
+                return;
+            }
+            g.setGorevAdi(yeniAd);
+            grup.gorevBilgileriniGuncelle(
+                    g.getGorevNo(), taAcik.getText().trim(), cbU.getValue(), cbS.getValue(),
+                    cbO.getSelectionModel().getSelectedIndex() + 1, dpT.getValue(), cbD.getValue()
+            );
             tabloyuGuncelle(aktifKaynakGorevler());
             lblBilgi.setText("G-" + g.getGorevNo() + " güncellendi.");
-        }
+            modal.close();
+        });
+
+        HBox footer = new HBox(10, btnIptal, btnKaydet);
+        footer.setAlignment(Pos.CENTER_RIGHT);
+        footer.setPadding(new Insets(4, 0, 0, 0));
+
+        form.getChildren().addAll(adBlok, satir2, satir3, chipBlok, acikBlok, footer);
+        kok.getChildren().addAll(header, form);
+
+        Scene s = new Scene(kok, 560, 560);
+        if (cssYolu != null) s.getStylesheets().add(cssYolu);
+        modal.setScene(s);
+        modal.showAndWait();
     }
 
     private void sayfaDegistir(VBox hedef) {

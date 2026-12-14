@@ -48,6 +48,7 @@ public class Gorev {
     public int getGorevNo() { return gorevNo; }
     public Proje getProje() { return proje; }
     public String getGorevAdi() { return gorevAdi; }
+    public void setGorevAdi(String gorevAdi) { this.gorevAdi = gorevAdi; }
     public String getAciklama() { return aciklama; }
     public void setAciklama(String aciklama) { this.aciklama = aciklama; }
     public LocalDate getTeslimTarihi() { return teslimTarihi; }

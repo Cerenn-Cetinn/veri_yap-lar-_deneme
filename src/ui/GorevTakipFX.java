@@ -259,7 +259,7 @@ public class GorevTakipFX extends Application {
         Label k1Bas = new Label("Proje İlerlemesi");
         k1Bas.getStyleClass().add("card-title");
         lblIlerlemeYuzde.getStyleClass().add("card-big-num");
-        lblIlerlemeYuzde.setStyle("-fx-text-fill: #F5B041;");
+        lblIlerlemeYuzde.setStyle("-fx-text-fill: #2DD4BF;");
         ilerlemeBar.setMaxWidth(Double.MAX_VALUE);
         lblIlerlemeAlt.getStyleClass().add("muted-text");
         kart1.getChildren().addAll(k1Bas, lblIlerlemeYuzde, ilerlemeBar, lblIlerlemeAlt);
@@ -321,9 +321,9 @@ public class GorevTakipFX extends Application {
         StackPane halkaKutu = new StackPane(halkaCanvas, halkaOrta);
 
         VBox lejant = new VBox(8,
-                lejantSatiri("#34D399", lblLegTamam),
-                lejantSatiri("#60A5FA", lblLegDevam),
-                lejantSatiri("#F5B041", lblLegYapilacak),
+                lejantSatiri("#2DD4BF", lblLegTamam),
+                lejantSatiri("#38BDF8", lblLegDevam),
+                lejantSatiri("#94A3B8", lblLegYapilacak),
                 lejantSatiri("#F87171", lblLegGeciken)
         );
         lejant.setPadding(new Insets(6, 4, 0, 4));
@@ -378,9 +378,9 @@ public class GorevTakipFX extends Application {
                 (double) geciken / toplam
         };
         Color[] renkler = {
-                Color.web("#34D399"),
-                Color.web("#60A5FA"),
-                Color.web("#F5B041"),
+                Color.web("#2DD4BF"),
+                Color.web("#38BDF8"),
+                Color.web("#94A3B8"),
                 Color.web("#F87171")
         };
 
@@ -533,7 +533,7 @@ public class GorevTakipFX extends Application {
                     setStyle("-fx-text-fill: #F87171; -fx-font-weight: bold;");
                 } else if (item.startsWith("2")) {
                     setText("● Orta");
-                    setStyle("-fx-text-fill: #F5B041; -fx-font-weight: bold;");
+                    setStyle("-fx-text-fill: #2DD4BF; -fx-font-weight: bold;");
                 } else {
                     setText("● Düşük");
                     setStyle("-fx-text-fill: #94A3B8;");

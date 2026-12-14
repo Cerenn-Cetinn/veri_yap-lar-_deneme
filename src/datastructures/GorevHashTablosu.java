@@ -51,7 +51,9 @@ public class GorevHashTablosu {
         int indeks = hashHesapla(gorevNo);
         Dugum gecici = tablo[indeks];
         while (gecici != null) {
-            if (gecici.gorevNo == gorevNo) return gecici.gorev;
+            if (gecici.gorevNo == gorevNo) {
+                return gecici.gorev;
+            }
             gecici = gecici.sonraki;
         }
         return null;
@@ -64,8 +66,11 @@ public class GorevHashTablosu {
 
         while (gecici != null) {
             if (gecici.gorevNo == gorevNo) {
-                if (onceki == null) tablo[indeks] = gecici.sonraki;
-                else onceki.sonraki = gecici.sonraki;
+                if (onceki == null) {
+                    tablo[indeks] = gecici.sonraki;
+                } else {
+                    onceki.sonraki = gecici.sonraki;
+                }
                 return true;
             }
             onceki = gecici;
@@ -78,48 +83,39 @@ public class GorevHashTablosu {
         int sayac = 0;
         for (int i = 0; i < tablo.length; i++) {
             for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (d.gorev.getProje() != null && d.gorev.getProje().getProjeNo() == projeNo) sayac++;
+                if (d.gorev.getProje() != null && d.gorev.getProje().getProjeNo() == projeNo) {
+                    sayac++;
+                }
             }
         }
         Gorev[] sonuclar = new Gorev[sayac];
         int k = 0;
         for (int i = 0; i < tablo.length; i++) {
             for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (d.gorev.getProje() != null && d.gorev.getProje().getProjeNo() == projeNo) sonuclar[k++] = d.gorev;
+                if (d.gorev.getProje() != null && d.gorev.getProje().getProjeNo() == projeNo) {
+                    sonuclar[k++] = d.gorev;
+                }
             }
         }
         return sonuclar;
     }
 
-    public Gorev[] uyeyeGoreAra(int uyeNo) {
+    public Gorev[] sorumluyaGoreAra(int uyeNo) {
         int sayac = 0;
         for (int i = 0; i < tablo.length; i++) {
             for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (d.gorev.getEkipUyesi() != null && d.gorev.getEkipUyesi().getUyeNo() == uyeNo) sayac++;
+                if (d.gorev.getSorumlu() != null && d.gorev.getSorumlu().getUyeNo() == uyeNo) {
+                    sayac++;
+                }
             }
         }
         Gorev[] sonuclar = new Gorev[sayac];
         int k = 0;
         for (int i = 0; i < tablo.length; i++) {
             for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (d.gorev.getEkipUyesi() != null && d.gorev.getEkipUyesi().getUyeNo() == uyeNo) sonuclar[k++] = d.gorev;
-            }
-        }
-        return sonuclar;
-    }
-
-    public Gorev[] sorumluyaGoreAra(int sorumluNo) {
-        int sayac = 0;
-        for (int i = 0; i < tablo.length; i++) {
-            for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (d.gorev.getSorumlu() != null && d.gorev.getSorumlu().getSorumluNo() == sorumluNo) sayac++;
-            }
-        }
-        Gorev[] sonuclar = new Gorev[sayac];
-        int k = 0;
-        for (int i = 0; i < tablo.length; i++) {
-            for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (d.gorev.getSorumlu() != null && d.gorev.getSorumlu().getSorumluNo() == sorumluNo) sonuclar[k++] = d.gorev;
+                if (d.gorev.getSorumlu() != null && d.gorev.getSorumlu().getUyeNo() == uyeNo) {
+                    sonuclar[k++] = d.gorev;
+                }
             }
         }
         return sonuclar;
@@ -129,14 +125,18 @@ public class GorevHashTablosu {
         int sayac = 0;
         for (int i = 0; i < tablo.length; i++) {
             for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (!d.gorev.gecikmisMi() && d.gorev.getGorevDurumu() == durum) sayac++;
+                if (!d.gorev.gecikmisMi() && d.gorev.getGorevDurumu() == durum) {
+                    sayac++;
+                }
             }
         }
         Gorev[] sonuclar = new Gorev[sayac];
         int k = 0;
         for (int i = 0; i < tablo.length; i++) {
             for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (!d.gorev.gecikmisMi() && d.gorev.getGorevDurumu() == durum) sonuclar[k++] = d.gorev;
+                if (!d.gorev.gecikmisMi() && d.gorev.getGorevDurumu() == durum) {
+                    sonuclar[k++] = d.gorev;
+                }
             }
         }
         return sonuclar;
@@ -146,14 +146,18 @@ public class GorevHashTablosu {
         int sayac = 0;
         for (int i = 0; i < tablo.length; i++) {
             for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (d.gorev.gecikmisMi()) sayac++;
+                if (d.gorev.gecikmisMi()) {
+                    sayac++;
+                }
             }
         }
         Gorev[] sonuclar = new Gorev[sayac];
         int k = 0;
         for (int i = 0; i < tablo.length; i++) {
             for (Dugum d = tablo[i]; d != null; d = d.sonraki) {
-                if (d.gorev.gecikmisMi()) sonuclar[k++] = d.gorev;
+                if (d.gorev.gecikmisMi()) {
+                    sonuclar[k++] = d.gorev;
+                }
             }
         }
         return sonuclar;

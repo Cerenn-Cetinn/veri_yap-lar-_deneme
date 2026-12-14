@@ -35,7 +35,7 @@ Bir proje grubunun görevlerini sorumlu, öncelik ve teslim tarihiyle takip eden
 
 ## Veri Kaydetme ve Yükleme (`.ogt`)
 
-Projede hazır veritabanı kullanılmamıştır. Tüm projeler, ekip üyeleri, sorumlular, görevler ve geri alma kayıtları proje klasöründeki **`gorev_takip.ogt`** dosyasında saklanır. Program açıldığında bu dosyadaki veriler otomatik olarak 4 veri yapısına yüklenir; her kaydetme, güncelleme, silme ve geri alma işleminde dosya anlık olarak güncellenir.
+Projede hazır veritabanı kullanılmamıştır. Tüm projeler, grup üyeleri, görevler ve geri alma kayıtları **`gorev_takip.ogt`** dosyasında saklanır. Program açıldığında bu dosyadaki veriler otomatik olarak 4 veri yapısına yüklenir; her kaydetme, güncelleme, silme ve geri alma işleminde dosya anlık olarak güncellenir.
 
 ---
 
@@ -44,10 +44,10 @@ Projede hazır veritabanı kullanılmamıştır. Tüm projeler, ekip üyeleri, s
 ```text
 veri_yap-lar-_deneme/
 ├── src/
-│   ├── model/           # Gorev, Proje, Grup, GrupUyesi, GrupSorumlusu, durum enumları
+│   ├── model/           # Gorev, Proje, Grup, GrupUyesi, durum enumları
 │   ├── datastructures/  # GorevLinkedList, GorevHashTablosu, TaskPriorityQueue, UndoStack
 │   ├── storage/         # VeriDeposu (.ogt dosya okuma/yazma)
-│   ├── ui/              # GorevTakipFX (JavaFX arayüzü) ve style.css
+│   ├── ui/              # GorevTakipFX, PencereYardimcisi, SimgeYardimcisi, style.css
 │   └── Main.java        # Çalıştırma dosyası
 ├── calistir_javafx.bat
 ├── README.md

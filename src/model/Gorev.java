@@ -7,24 +7,28 @@ public class Gorev {
     public Proje proje;
     public String gorevAdi;
     public String aciklama;
+    public GrupUyesi sorumlu;
+    public String grupAdi;
+    public int oncelik;
     public LocalDate teslimTarihi;
     public GorevDurumu gorevDurumu;
-    public int oncelik; // 1 = Yüksek, 2 = Orta, 3 = Düşük
-    public GrupUyesi ekipUyesi;
-    public GrupSorumlusu sorumlu;
+    private boolean secili;
 
     public Gorev(int gorevNo, Proje proje, String gorevAdi, String aciklama,
-                 LocalDate teslimTarihi, GorevDurumu gorevDurumu,
-                 int oncelik, GrupUyesi ekipUyesi, GrupSorumlusu sorumlu) {
+                 GrupUyesi sorumlu, String grupAdi, int oncelik,
+                 LocalDate teslimTarihi, GorevDurumu gorevDurumu) {
         this.gorevNo = gorevNo;
         this.proje = proje;
         this.gorevAdi = gorevAdi;
         this.aciklama = (aciklama != null) ? aciklama : "";
+        this.sorumlu = sorumlu;
+        this.grupAdi = (grupAdi != null && !grupAdi.trim().isEmpty())
+                ? grupAdi.trim()
+                : (proje != null ? proje.getGrupAdi() : "Grup A");
+        this.oncelik = Math.max(1, Math.min(4, oncelik));
         this.teslimTarihi = teslimTarihi;
         this.gorevDurumu = (gorevDurumu != null) ? gorevDurumu : GorevDurumu.YAPILACAK;
-        this.oncelik = oncelik;
-        this.ekipUyesi = ekipUyesi;
-        this.sorumlu = sorumlu;
+        this.secili = false;
     }
 
     public void gorevGuncelle(GorevDurumu yeniGorevDurumu) {
@@ -37,33 +41,42 @@ public class Gorev {
                 && teslimTarihi.isBefore(LocalDate.now());
     }
 
-    // Tarihi geçmiş ve tamamlanmamış görevde Yapılacak/Devam Ediyor yerine Gecikti yazar
     public String getGosterimDurumu() {
         if (gecikmisMi()) {
-            return "Gecikti";
+            return "Geciken";
         }
         return gorevDurumu.getEtiket();
     }
 
+    public String getOncelikEtiketi() {
+        switch (oncelik) {
+            case 1: return "Kritik";
+            case 2: return "Yüksek";
+            case 3: return "Normal";
+            default: return "Düşük";
+        }
+    }
+
+    public String getFormatliKod() {
+        return "G-" + gorevNo;
+    }
+
     public int getGorevNo() { return gorevNo; }
     public Proje getProje() { return proje; }
+    public void setProje(Proje proje) { this.proje = proje; }
     public String getGorevAdi() { return gorevAdi; }
     public void setGorevAdi(String gorevAdi) { this.gorevAdi = gorevAdi; }
     public String getAciklama() { return aciklama; }
-    public void setAciklama(String aciklama) { this.aciklama = aciklama; }
+    public void setAciklama(String aciklama) { this.aciklama = aciklama != null ? aciklama : ""; }
+    public GrupUyesi getSorumlu() { return sorumlu; }
+    public void setSorumlu(GrupUyesi sorumlu) { this.sorumlu = sorumlu; }
+    public String getGrupAdi() { return grupAdi; }
+    public void setGrupAdi(String grupAdi) { this.grupAdi = (grupAdi != null && !grupAdi.trim().isEmpty()) ? grupAdi.trim() : "Grup A"; }
+    public int getOncelik() { return oncelik; }
+    public void setOncelik(int oncelik) { this.oncelik = Math.max(1, Math.min(4, oncelik)); }
     public LocalDate getTeslimTarihi() { return teslimTarihi; }
     public void setTeslimTarihi(LocalDate teslimTarihi) { this.teslimTarihi = teslimTarihi; }
     public GorevDurumu getGorevDurumu() { return gorevDurumu; }
-    public int getOncelik() { return oncelik; }
-    public void setOncelik(int oncelik) { this.oncelik = oncelik; }
-    public GrupUyesi getEkipUyesi() { return ekipUyesi; }
-    public void setEkipUyesi(GrupUyesi ekipUyesi) { this.ekipUyesi = ekipUyesi; }
-    public GrupSorumlusu getSorumlu() { return sorumlu; }
-    public void setSorumlu(GrupSorumlusu sorumlu) { this.sorumlu = sorumlu; }
-
-    public String getOncelikMetni() {
-        if (oncelik == 1) return "1 - Yüksek";
-        if (oncelik == 2) return "2 - Orta";
-        return "3 - Düşük";
-    }
+    public boolean isSecili() { return secili; }
+    public void setSecili(boolean secili) { this.secili = secili; }
 }

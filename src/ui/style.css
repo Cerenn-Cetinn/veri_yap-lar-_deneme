@@ -113,6 +113,47 @@
     -fx-font-weight: bold;
 }
 
+.project-card {
+    -fx-background-color: #151B21;
+    -fx-border-color: #222D37;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 18 20 18 20;
+    -fx-cursor: hand;
+}
+
+.project-card:hover {
+    -fx-background-color: #19222B;
+    -fx-border-color: #2DD4BF;
+}
+
+.row-action-btn {
+    -fx-background-color: #1F2933;
+    -fx-text-fill: #CBD5E1;
+    -fx-background-radius: 6;
+    -fx-padding: 3 8 3 8;
+    -fx-font-size: 11px;
+    -fx-cursor: hand;
+}
+
+.row-action-btn:hover {
+    -fx-background-color: #2DD4BF;
+    -fx-text-fill: #0B1418;
+}
+
+.row-delete-btn {
+    -fx-background-color: #2C191D;
+    -fx-text-fill: #F87171;
+    -fx-background-radius: 6;
+    -fx-padding: 3 8 3 8;
+    -fx-font-size: 11px;
+    -fx-cursor: hand;
+}
+
+.row-delete-btn:hover {
+    -fx-background-color: #451F26;
+}
+
 /* Filtre Sekme Hapları */
 .pill-tab {
     -fx-background-color: transparent;

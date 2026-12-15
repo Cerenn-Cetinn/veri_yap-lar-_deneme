@@ -52,6 +52,8 @@ public class GorevTakipFX extends Application {
     private StackPane girisEkrani;
     private StackPane kayitEkrani;
     private BorderPane panelKok;
+    private TextField txtGirisMail;
+    private PasswordField pfGirisSifre;
 
     private final TextField txtArama = new TextField();
     private final Label lblProfilAd = new Label("Dr. Ahmet Yılmaz");
@@ -125,13 +127,13 @@ public class GorevTakipFX extends Application {
         stage.setMinWidth(1100);
         stage.setMinHeight(700);
         stage.setScene(sahne);
-        stage.setOnCloseRequest(e -> grup.verileriKaydet());
+        stage.setOnCloseRequest(e -> grup.degisiklikVarsaKaydet());
         stage.show();
     }
 
     @Override
     public void stop() {
-        grup.verileriKaydet();
+        grup.degisiklikVarsaKaydet();
     }
 
     private void katmanGoster(Node hedef) {
@@ -161,24 +163,24 @@ public class GorevTakipFX extends Application {
         lAlt.setTextAlignment(TextAlignment.CENTER);
         lAlt.setWrapText(true);
 
-        TextField txtMail = new TextField();
-        txtMail.setPromptText("E-posta Adresi");
-        txtMail.getStyleClass().add("auth-input");
+        txtGirisMail = new TextField();
+        txtGirisMail.setPromptText("E-posta Adresi");
+        txtGirisMail.getStyleClass().add("auth-input");
         if (grup.isBeniHatirla() && !grup.getHatirlananEposta().isEmpty()) {
-            txtMail.setText(grup.getHatirlananEposta());
+            txtGirisMail.setText(grup.getHatirlananEposta());
         }
-        HBox mailKutusu = simgeliGirisKutusu(SimgeYardimcisi.ZARF, txtMail, null);
+        HBox mailKutusu = simgeliGirisKutusu(SimgeYardimcisi.ZARF, txtGirisMail, null);
 
-        PasswordField pfSifre = new PasswordField();
+        pfGirisSifre = new PasswordField();
         TextField tfSifreAcik = new TextField();
-        HBox sifreKutusu = sifreKutusuOlustur("Şifre", pfSifre, tfSifreAcik);
+        HBox sifreKutusu = sifreKutusuOlustur("Şifre", pfGirisSifre, tfSifreAcik);
 
         CheckBox chkHatirla = new CheckBox("Beni Hatırla");
         chkHatirla.setSelected(grup.isBeniHatirla());
 
         Button btnUnuttum = new Button("Şifremi Unuttum?");
         btnUnuttum.getStyleClass().add("auth-link");
-        btnUnuttum.setOnAction(e -> PencereYardimcisi.sifreSifirlaModal(anaPencere, grup, txtMail.getText().trim(), cssYolu));
+        btnUnuttum.setOnAction(e -> PencereYardimcisi.sifreSifirlaModal(anaPencere, grup, txtGirisMail.getText().trim(), cssYolu));
 
         Region rAra = new Region();
         HBox.setHgrow(rAra, Priority.ALWAYS);
@@ -197,8 +199,8 @@ public class GorevTakipFX extends Application {
         btnGiris.setMaxWidth(Double.MAX_VALUE);
 
         Runnable girisDenemesi = () -> {
-            String mail = txtMail.getText().trim();
-            String sifre = pfSifre.isVisible() ? pfSifre.getText() : tfSifreAcik.getText();
+            String mail = txtGirisMail.getText().trim();
+            String sifre = pfGirisSifre.isVisible() ? pfGirisSifre.getText() : tfSifreAcik.getText();
             if (mail.isEmpty() || sifre.isEmpty()) {
                 hataGoster(lHata, "E-posta ve şifre alanlarını doldurun.");
                 return;
@@ -213,7 +215,7 @@ public class GorevTakipFX extends Application {
             oturumuBaslat(k);
         };
         btnGiris.setOnAction(e -> girisDenemesi.run());
-        pfSifre.setOnAction(e -> girisDenemesi.run());
+        pfGirisSifre.setOnAction(e -> girisDenemesi.run());
         tfSifreAcik.setOnAction(e -> girisDenemesi.run());
 
         Label lIpucu = new Label("Varsayılan hesap: admin@proje.edu.tr / 1234");
@@ -506,8 +508,14 @@ public class GorevTakipFX extends Application {
             if (karar == 1 && grup.getAktifKullanici() != null) {
                 lblProfilAd.setText(grup.getAktifKullanici().getAdSoyad());
             } else if (karar == 2) {
-                grup.verileriKaydet();
+                grup.degisiklikVarsaKaydet();
                 grup.cikisYap();
+                if (txtGirisMail != null && grup.isBeniHatirla()) {
+                    txtGirisMail.setText(grup.getHatirlananEposta());
+                }
+                if (pfGirisSifre != null) {
+                    pfGirisSifre.clear();
+                }
                 katmanGoster(girisEkrani);
             }
         });

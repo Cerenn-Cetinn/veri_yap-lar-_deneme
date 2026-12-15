@@ -29,24 +29,65 @@ public class VeriDeposu {
     }
 
     public static String varsayilanDosyaYolu() {
+        File projeKoku = projeKokKlasorunuBul();
+        File projeDosyasi = new File(projeKoku, "gorev_takip.ogt");
+
+        if (klasorYazilabilirMi(projeKoku)) {
+            return projeDosyasi.getAbsolutePath();
+        }
+
+        File kullaniciKlasoru = guvenliVeriKlasoruBul();
+        if (!kullaniciKlasoru.exists()) {
+            kullaniciKlasoru.mkdirs();
+        }
+        File kullaniciDosyasi = new File(kullaniciKlasoru, "gorev_takip.ogt");
+        if (!kullaniciDosyasi.exists() && projeDosyasi.exists()) {
+            try {
+                Files.copy(projeDosyasi.toPath(), kullaniciDosyasi.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException ignored) {
+            }
+        }
+        return kullaniciDosyasi.getAbsolutePath();
+    }
+
+    private static File projeKokKlasorunuBul() {
         try {
             File kodYeri = new File(VeriDeposu.class.getProtectionDomain().getCodeSource().getLocation().toURI());
             File taban = kodYeri.isFile() ? kodYeri.getParentFile() : kodYeri;
             if (taban != null && ("out".equalsIgnoreCase(taban.getName()) || "bin".equalsIgnoreCase(taban.getName()))) {
                 File ust = taban.getParentFile();
                 if (ust != null && ust.isDirectory()) {
-                    return new File(ust, "gorev_takip.ogt").getAbsolutePath();
+                    return ust;
                 }
             }
             if (taban != null && taban.isDirectory()) {
-                File dogrudan = new File(taban, "gorev_takip.ogt");
-                if (dogrudan.exists()) {
-                    return dogrudan.getAbsolutePath();
-                }
+                return taban;
             }
         } catch (URISyntaxException | SecurityException ignored) {
         }
-        return new File("gorev_takip.ogt").getAbsolutePath();
+        return new File(".").getAbsoluteFile();
+    }
+
+    private static File guvenliVeriKlasoruBul() {
+        String localApp = System.getenv("LOCALAPPDATA");
+        if (localApp != null && !localApp.trim().isEmpty()) {
+            return new File(localApp.trim(), "OgrenciGorevTakip");
+        }
+        return new File(System.getProperty("user.home"), ".ogrenci_gorev_takip");
+    }
+
+    private static boolean klasorYazilabilirMi(File klasor) {
+        if (klasor == null) return false;
+        if (!klasor.exists() && !klasor.mkdirs()) return false;
+        File test = new File(klasor, ".ogt_yazma_testi.tmp");
+        try (FileOutputStream fos = new FileOutputStream(test, false)) {
+            fos.write('1');
+            fos.flush();
+        } catch (IOException e) {
+            return false;
+        }
+        test.delete();
+        return true;
     }
 
     public File getDosya() {
@@ -58,7 +99,7 @@ public class VeriDeposu {
         return s.replace(";", ",").replace("\n", " ").replace("\r", "");
     }
 
-    public synchronized void kaydet(Grup grup) {
+    public synchronized boolean kaydet(Grup grup) {
         File ustKlasor = dosya.getParentFile();
         if (ustKlasor != null && !ustKlasor.exists()) {
             ustKlasor.mkdirs();
@@ -108,17 +149,20 @@ public class VeriDeposu {
             fw.flush();
         } catch (IOException e) {
             System.out.println("Kaydetme hatasi: " + e.getMessage());
-            return;
+            return false;
         }
 
         try {
             Files.move(gecici.toPath(), dosya.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return true;
         } catch (IOException e) {
             try {
                 Files.copy(gecici.toPath(), dosya.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 gecici.delete();
+                return true;
             } catch (IOException ex) {
                 System.out.println("Dosya guncelleme hatasi: " + ex.getMessage());
+                return false;
             }
         }
     }

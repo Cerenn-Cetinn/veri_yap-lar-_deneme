@@ -34,17 +34,26 @@ public class Grup {
 
     private VeriDeposu veriDeposu;
     private boolean yuklemeModu = false;
+    private boolean bekleyenDegisiklik = false;
 
     public void veriDeposuBagla(VeriDeposu depo) {
         this.veriDeposu = depo;
         if (depo != null) {
             depo.yukle(this);
         }
+        this.bekleyenDegisiklik = false;
     }
 
     public void verileriKaydet() {
         if (!yuklemeModu && veriDeposu != null) {
-            veriDeposu.kaydet(this);
+            boolean ok = veriDeposu.kaydet(this);
+            this.bekleyenDegisiklik = !ok;
+        }
+    }
+
+    public void degisiklikVarsaKaydet() {
+        if (bekleyenDegisiklik) {
+            verileriKaydet();
         }
     }
 

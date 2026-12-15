@@ -8,11 +8,11 @@ public class GrupUyesi {
     public GrupUyesi(int uyeNo, String uyeAdi, String grupAdi) {
         this.uyeNo = uyeNo;
         this.uyeAdi = uyeAdi;
-        this.grupAdi = (grupAdi != null && !grupAdi.trim().isEmpty()) ? grupAdi.trim() : "Grup A";
+        this.grupAdi = (grupAdi != null) ? grupAdi.trim() : "";
     }
 
     public GrupUyesi(int uyeNo, String uyeAdi) {
-        this(uyeNo, uyeAdi, "Grup A");
+        this(uyeNo, uyeAdi, "");
     }
 
     public int getUyeNo() {
@@ -32,7 +32,7 @@ public class GrupUyesi {
     }
 
     public void setGrupAdi(String grupAdi) {
-        this.grupAdi = (grupAdi != null && !grupAdi.trim().isEmpty()) ? grupAdi.trim() : "Grup A";
+        this.grupAdi = (grupAdi != null) ? grupAdi.trim() : "";
     }
 
     @Override

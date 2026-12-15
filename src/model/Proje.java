@@ -9,12 +9,12 @@ public class Proje {
     public Proje(int projeNo, String projeAdi, String grupAdi) {
         this.projeNo = projeNo;
         this.projeAdi = projeAdi;
-        this.grupAdi = (grupAdi != null && !grupAdi.trim().isEmpty()) ? grupAdi.trim() : "Grup A";
+        this.grupAdi = (grupAdi != null) ? grupAdi.trim() : "";
         this.projeDurumu = ProjeDurumu.YAPILACAK;
     }
 
     public Proje(int projeNo, String projeAdi) {
-        this(projeNo, projeAdi, "Grup A");
+        this(projeNo, projeAdi, "");
     }
 
     public int getProjeNo() {
@@ -34,7 +34,7 @@ public class Proje {
     }
 
     public void setGrupAdi(String grupAdi) {
-        this.grupAdi = (grupAdi != null && !grupAdi.trim().isEmpty()) ? grupAdi.trim() : "Grup A";
+        this.grupAdi = (grupAdi != null) ? grupAdi.trim() : "";
     }
 
     public ProjeDurumu getProjeDurumu() {

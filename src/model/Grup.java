@@ -265,7 +265,7 @@ public class Grup {
     }
 
     public Proje projeEkle(String projeAdi) {
-        return projeEkle(projeAdi, "Grup A");
+        return projeEkle(projeAdi, "");
     }
 
     public boolean projeSil(int projeNo) {
@@ -329,7 +329,7 @@ public class Grup {
     }
 
     public GrupUyesi uyeEkle(String uyeAdi) {
-        return uyeEkle(uyeAdi, "Grup A");
+        return uyeEkle(uyeAdi, "");
     }
 
     public boolean uyeSil(int uyeNo) {
@@ -370,12 +370,8 @@ public class Grup {
     }
 
     public String[] grupAdlari() {
-        String[] gecici = new String[projeSayisi + uyeSayisi + 8];
+        String[] gecici = new String[projeSayisi + uyeSayisi + 2];
         int adet = 0;
-        String[] varsayilanlar = {"Grup A", "Grup B", "Grup C", "Grup D", "Grup E", "Grup F"};
-        for (int i = 0; i < varsayilanlar.length; i++) {
-            adet = benzersizEkle(gecici, adet, varsayilanlar[i]);
-        }
         for (int i = 0; i < projeSayisi; i++) {
             adet = benzersizEkle(gecici, adet, projeler[i].getGrupAdi());
         }

@@ -591,14 +591,15 @@ public class PencereYardimcisi {
         lGrup.getStyleClass().add("field-label");
         ComboBox<String> cbGrup = new ComboBox<>(FXCollections.observableArrayList(grup.grupAdlari()));
         cbGrup.setEditable(true);
+        cbGrup.setPromptText("Grup adını yazın...");
+        cbGrup.getEditor().setPromptText("Grup adını yazın...");
         cbGrup.getStyleClass().add("dark-combo");
         cbGrup.setMaxWidth(Double.MAX_VALUE);
-        cbGrup.getSelectionModel().selectFirst();
 
         Label lUye = new Label("Ekip Üyesi / Sorumlu (İsteğe Bağlı)");
         lUye.getStyleClass().add("field-label");
         TextField tfUye = new TextField();
-        tfUye.setPromptText("Örn: Elif Kaya");
+        tfUye.setPromptText("Ad Soyad...");
         tfUye.getStyleClass().add("dark-input");
 
         VBox form = new VBox(10, lAd, tfAd, lGrup, cbGrup, lUye, tfUye);
@@ -616,8 +617,11 @@ public class PencereYardimcisi {
                 bilgiModal(sahip, "Eksik Bilgi", "Proje adı boş bırakılamaz.", cssYolu);
                 return;
             }
-            String gAd = cbGrup.getEditor().getText().trim();
-            if (gAd.isEmpty()) gAd = "Grup A";
+            String gAd = cbGrup.getEditor().getText() != null ? cbGrup.getEditor().getText().trim() : "";
+            if (gAd.isEmpty()) {
+                bilgiModal(sahip, "Eksik Bilgi", "Lütfen bu proje için bir grup adı yazın.", cssYolu);
+                return;
+            }
             grup.projeEkle(ad, gAd);
             String uyeAd = tfUye.getText().trim();
             if (!uyeAd.isEmpty()) {
@@ -686,7 +690,7 @@ public class PencereYardimcisi {
 
         String baslangicGrup = duzenlemeModu
                 ? duzenlenen.getGrupAdi()
-                : (cbProje.getValue() != null ? cbProje.getValue().getGrupAdi() : "Grup A");
+                : (cbProje.getValue() != null ? cbProje.getValue().getGrupAdi() : "");
 
         Label lSor = new Label("Sorumlu");
         lSor.getStyleClass().add("field-label");
@@ -752,9 +756,8 @@ public class PencereYardimcisi {
 
         Runnable[] chipleriYenile = new Runnable[1];
         chipleriYenile[0] = () -> {
-            String aktifGrup = cbGrup.getEditor().getText().trim();
-            if (aktifGrup.isEmpty()) aktifGrup = "Grup A";
-            lUyelerBas.setText("Grup Üyeleri (" + aktifGrup + ")");
+            String aktifGrup = cbGrup.getEditor().getText() != null ? cbGrup.getEditor().getText().trim() : "";
+            lUyelerBas.setText(aktifGrup.isEmpty() ? "Grup Üyeleri" : "Grup Üyeleri (" + aktifGrup + ")");
             chipAlani.getChildren().clear();
 
             GrupUyesi[] uyeler = grup.grubaGoreUyeler(aktifGrup);
@@ -868,8 +871,14 @@ public class PencereYardimcisi {
                 bilgiModal(sahip, "Eksik Bilgi", "Lütfen geçerli bir teslim tarihi seçin.", cssYolu);
                 return;
             }
-            String grupAdi = cbGrup.getEditor().getText().trim();
-            if (grupAdi.isEmpty()) grupAdi = "Grup A";
+            String grupAdi = cbGrup.getEditor().getText() != null ? cbGrup.getEditor().getText().trim() : "";
+            if (grupAdi.isEmpty() && cbProje.getValue() != null) {
+                grupAdi = cbProje.getValue().getGrupAdi();
+            }
+            if (grupAdi == null || grupAdi.trim().isEmpty()) {
+                bilgiModal(sahip, "Eksik Bilgi", "Lütfen bir grup adı girin.", cssYolu);
+                return;
+            }
             int oncelik = cbOncelik.getSelectionModel().getSelectedIndex() + 1;
 
             if (duzenlemeModu) {

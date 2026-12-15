@@ -24,7 +24,7 @@ public class Gorev {
         this.sorumlu = sorumlu;
         this.grupAdi = (grupAdi != null && !grupAdi.trim().isEmpty())
                 ? grupAdi.trim()
-                : (proje != null ? proje.getGrupAdi() : "Grup A");
+                : (proje != null ? proje.getGrupAdi() : "");
         this.oncelik = Math.max(1, Math.min(4, oncelik));
         this.teslimTarihi = teslimTarihi;
         this.gorevDurumu = (gorevDurumu != null) ? gorevDurumu : GorevDurumu.YAPILACAK;
@@ -71,7 +71,7 @@ public class Gorev {
     public GrupUyesi getSorumlu() { return sorumlu; }
     public void setSorumlu(GrupUyesi sorumlu) { this.sorumlu = sorumlu; }
     public String getGrupAdi() { return grupAdi; }
-    public void setGrupAdi(String grupAdi) { this.grupAdi = (grupAdi != null && !grupAdi.trim().isEmpty()) ? grupAdi.trim() : "Grup A"; }
+    public void setGrupAdi(String grupAdi) { this.grupAdi = (grupAdi != null) ? grupAdi.trim() : ""; }
     public int getOncelik() { return oncelik; }
     public void setOncelik(int oncelik) { this.oncelik = Math.max(1, Math.min(4, oncelik)); }
     public LocalDate getTeslimTarihi() { return teslimTarihi; }

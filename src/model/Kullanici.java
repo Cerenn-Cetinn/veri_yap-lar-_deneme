@@ -5,12 +5,14 @@ public class Kullanici {
     private String eposta;
     private String sifre;
     private String rol;
+    private String idToken;
 
     public Kullanici(String adSoyad, String eposta, String sifre, String rol) {
         this.adSoyad = (adSoyad != null) ? adSoyad.trim() : "";
         this.eposta = (eposta != null) ? eposta.trim() : "";
         this.sifre = (sifre != null) ? sifre : "";
         this.rol = (rol != null && !rol.trim().isEmpty()) ? rol.trim() : "Admin";
+        this.idToken = "";
     }
 
     public String getAdSoyad() { return adSoyad; }
@@ -28,4 +30,7 @@ public class Kullanici {
 
     public String getRol() { return rol; }
     public void setRol(String rol) { this.rol = rol; }
+
+    public String getIdToken() { return idToken; }
+    public void setIdToken(String idToken) { this.idToken = (idToken != null) ? idToken : ""; }
 }

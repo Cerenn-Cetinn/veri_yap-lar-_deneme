@@ -1,6 +1,9 @@
 package ui;
 
+import auth.FirebaseAuthServisi;
+import auth.FirebaseAuthServisi.AuthSonuc;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -42,6 +45,7 @@ public class GorevTakipFX extends Application {
     private static final DateTimeFormatter TARIH_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     private final Grup grup = new Grup();
+    private final FirebaseAuthServisi firebaseAuth = new FirebaseAuthServisi();
     private Stage anaPencere;
     private String cssYolu = null;
     private Proje seciliProje = null;
@@ -118,7 +122,7 @@ public class GorevTakipFX extends Application {
         panelKok = panelOlustur();
 
         anaKok.getChildren().addAll(girisEkrani, kayitEkrani, panelKok);
-        katmanGoster(grup.getKullanicilar().length == 0 ? kayitEkrani : girisEkrani);
+        katmanGoster(girisEkrani);
 
         Scene sahne = new Scene(anaKok, 1340, 820);
         if (cssYolu != null) sahne.getStylesheets().add(cssYolu);
@@ -180,7 +184,7 @@ public class GorevTakipFX extends Application {
 
         Button btnUnuttum = new Button("Şifremi Unuttum?");
         btnUnuttum.getStyleClass().add("auth-link");
-        btnUnuttum.setOnAction(e -> PencereYardimcisi.sifreSifirlaModal(anaPencere, grup, txtGirisMail.getText().trim(), cssYolu));
+        btnUnuttum.setOnAction(e -> PencereYardimcisi.sifreSifirlaModal(anaPencere, firebaseAuth, txtGirisMail.getText().trim(), cssYolu));
 
         Region rAra = new Region();
         HBox.setHgrow(rAra, Priority.ALWAYS);
@@ -188,6 +192,7 @@ public class GorevTakipFX extends Application {
         secenekler.setAlignment(Pos.CENTER_LEFT);
 
         Label lHata = new Label();
+        lHata.setWrapText(true);
         lHata.setStyle("-fx-text-fill: #F87171; -fx-font-size: 12px;");
         lHata.setVisible(false);
         lHata.setManaged(false);
@@ -205,14 +210,29 @@ public class GorevTakipFX extends Application {
                 hataGoster(lHata, "E-posta ve şifre alanlarını doldurun.");
                 return;
             }
-            Kullanici k = grup.girisYap(mail, sifre, chkHatirla.isSelected());
-            if (k == null) {
-                hataGoster(lHata, "E-posta veya şifre hatalı.");
-                return;
-            }
+            btnGiris.setDisable(true);
+            btnGiris.setText("Giriş yapılıyor...");
             lHata.setVisible(false);
             lHata.setManaged(false);
-            oturumuBaslat(k);
+
+            boolean hatirla = chkHatirla.isSelected();
+            new Thread(() -> {
+                AuthSonuc sonuc = firebaseAuth.girisYap(mail, sifre);
+                Platform.runLater(() -> {
+                    btnGiris.setDisable(false);
+                    btnGiris.setText("Giriş Yap");
+                    if (sonuc.basarili) {
+                        Kullanici k = grup.firebaseOturumuKaydet(sonuc.adSoyad, sonuc.eposta, sonuc.idToken, hatirla);
+                        oturumuBaslat(k);
+                    } else if (sonuc.dogrulamaGerekli) {
+                        hataGoster(lHata, "E-posta doğrulanmadı. Gelen kutunuzdaki bağlantıya tıklayın.");
+                        PencereYardimcisi.dogrulamaBekleniyorModal(
+                                anaPencere, firebaseAuth, mail, sonuc.idToken, sonuc.mesaj, cssYolu);
+                    } else {
+                        hataGoster(lHata, sonuc.mesaj);
+                    }
+                });
+            }, "firebase-login").start();
         };
         btnGiris.setOnAction(e -> girisDenemesi.run());
         pfGirisSifre.setOnAction(e -> girisDenemesi.run());
@@ -298,26 +318,43 @@ public class GorevTakipFX extends Application {
                 hataGoster(lHata, "Tüm alanları doldurun.");
                 return;
             }
-            if (!mail.contains("@")) {
+            if (!mail.contains("@") || !mail.contains(".")) {
                 hataGoster(lHata, "Geçerli bir e-posta adresi girin.");
                 return;
             }
-            if (s1.length() < 4) {
-                hataGoster(lHata, "Şifre en az 4 karakter olmalıdır.");
+            if (s1.length() < 6) {
+                hataGoster(lHata, "Şifre en az 6 karakter olmalıdır.");
                 return;
             }
             if (!s1.equals(s2)) {
                 hataGoster(lHata, "Şifreler eşleşmiyor.");
                 return;
             }
-            Kullanici yeni = grup.kullaniciKaydet(ad, mail, s1);
-            if (yeni == null) {
-                hataGoster(lHata, "Bu e-posta adresi ile kayıtlı bir hesap zaten var.");
-                return;
-            }
+
+            btnKayit.setDisable(true);
+            btnKayit.setText("Doğrulama maili gönderiliyor...");
             lHata.setVisible(false);
             lHata.setManaged(false);
-            oturumuBaslat(yeni);
+
+            new Thread(() -> {
+                AuthSonuc sonuc = firebaseAuth.kayitOl(ad, mail, s1);
+                Platform.runLater(() -> {
+                    btnKayit.setDisable(false);
+                    btnKayit.setText("Kayıt Ol");
+                    if (!sonuc.basarili) {
+                        hataGoster(lHata, sonuc.mesaj);
+                        return;
+                    }
+                    txtAd.clear();
+                    txtMail.clear();
+                    pf1.clear();
+                    pf2.clear();
+                    if (txtGirisMail != null) txtGirisMail.setText(mail);
+                    if (pfGirisSifre != null) pfGirisSifre.clear();
+                    katmanGoster(girisEkrani);
+                    PencereYardimcisi.bilgiModal(anaPencere, "Doğrulama E-postası Gönderildi", sonuc.mesaj, cssYolu);
+                });
+            }, "firebase-signup").start();
         });
 
         Region dikeyAra = new Region();
@@ -501,7 +538,7 @@ public class GorevTakipFX extends Application {
         profilKarti.getStyleClass().add("profile-chip");
         profilKarti.setAlignment(Pos.CENTER_LEFT);
         profilKarti.setOnMouseClicked(e -> {
-            int karar = PencereYardimcisi.profilModal(anaPencere, grup, lblProfilAd.getText(), cssYolu);
+            int karar = PencereYardimcisi.profilModal(anaPencere, grup, firebaseAuth, lblProfilAd.getText(), cssYolu);
             if (karar == 1 && grup.getAktifKullanici() != null) {
                 lblProfilAd.setText(grup.getAktifKullanici().getAdSoyad());
             } else if (karar == 2) {

@@ -107,6 +107,23 @@ public class Grup {
         return null;
     }
 
+    public Kullanici firebaseOturumuKaydet(String adSoyad, String eposta, String idToken, boolean hatirla) {
+        Kullanici k = kullaniciBulEposta(eposta);
+        if (k == null) {
+            kullaniciKapasiteKontrol();
+            k = new Kullanici(adSoyad, eposta, "", "Admin");
+            kullanicilar[kullaniciSayisi++] = k;
+        } else if (adSoyad != null && !adSoyad.trim().isEmpty()) {
+            k.setAdSoyad(adSoyad);
+        }
+        k.setIdToken(idToken);
+        this.aktifKullanici = k;
+        this.beniHatirla = hatirla;
+        this.hatirlananEposta = hatirla ? k.getEposta() : "";
+        verileriKaydet();
+        return k;
+    }
+
     public boolean sifreGuncelle(String eposta, String yeniSifre) {
         if (eposta == null || yeniSifre == null || yeniSifre.trim().isEmpty()) return false;
         Kullanici k = kullaniciBulEposta(eposta);

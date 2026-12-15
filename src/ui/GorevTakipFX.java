@@ -100,7 +100,7 @@ public class GorevTakipFX extends Application {
     @Override
     public void start(Stage stage) {
         this.anaPencere = stage;
-        VeriDeposu depo = new VeriDeposu("gorev_takip.ogt");
+        VeriDeposu depo = new VeriDeposu(VeriDeposu.varsayilanDosyaYolu());
         grup.veriDeposuBagla(depo);
 
         URL cssUrl = getClass().getResource("/ui/style.css");
@@ -127,6 +127,11 @@ public class GorevTakipFX extends Application {
         stage.setScene(sahne);
         stage.setOnCloseRequest(e -> grup.verileriKaydet());
         stage.show();
+    }
+
+    @Override
+    public void stop() {
+        grup.verileriKaydet();
     }
 
     private void katmanGoster(Node hedef) {
@@ -501,6 +506,7 @@ public class GorevTakipFX extends Application {
             if (karar == 1 && grup.getAktifKullanici() != null) {
                 lblProfilAd.setText(grup.getAktifKullanici().getAdSoyad());
             } else if (karar == 2) {
+                grup.verileriKaydet();
                 grup.cikisYap();
                 katmanGoster(girisEkrani);
             }

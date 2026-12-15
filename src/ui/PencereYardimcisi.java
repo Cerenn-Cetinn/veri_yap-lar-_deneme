@@ -490,6 +490,16 @@ public class PencereYardimcisi {
         cbSorumlu.setOnAction(e -> chipleriYenile[0].run());
         cbGrup.setOnAction(e -> chipleriYenile[0].run());
         cbGrup.getEditor().textProperty().addListener((obs, oldV, newV) -> chipleriYenile[0].run());
+        if (!duzenlemeModu) {
+            cbProje.setOnAction(e -> {
+                Proje secilenP = cbProje.getValue();
+                if (secilenP != null && secilenP.getGrupAdi() != null && !secilenP.getGrupAdi().isEmpty()) {
+                    cbGrup.setValue(secilenP.getGrupAdi());
+                    cbGrup.getEditor().setText(secilenP.getGrupAdi());
+                    chipleriYenile[0].run();
+                }
+            });
+        }
         chipleriYenile[0].run();
 
         Label lIpucu = new Label("Grup üyelerini ekleyin veya çıkarın.");
@@ -521,7 +531,23 @@ public class PencereYardimcisi {
                 bilgiModal(modal, "Eksik Bilgi", "Lütfen + Üye Ekle ile bir ekip üyesi/sorumlu ekleyin.", cssYolu);
                 return;
             }
-            if (dpTarih.getValue() == null) {
+            LocalDate secilenTarih = dpTarih.getValue();
+            String tarihMetin = dpTarih.getEditor().getText() != null ? dpTarih.getEditor().getText().trim() : "";
+            if (!tarihMetin.isEmpty()) {
+                try {
+                    secilenTarih = LocalDate.parse(tarihMetin, TARIH_FMT);
+                    dpTarih.setValue(secilenTarih);
+                } catch (Exception ex1) {
+                    try {
+                        secilenTarih = LocalDate.parse(tarihMetin);
+                        dpTarih.setValue(secilenTarih);
+                    } catch (Exception ex2) {
+                        bilgiModal(modal, "Geçersiz Tarih", "Teslim tarihini GG.AA.YYYY biçiminde girin (ör. 18.12.2026).", cssYolu);
+                        return;
+                    }
+                }
+            }
+            if (secilenTarih == null) {
                 bilgiModal(modal, "Eksik Bilgi", "Lütfen geçerli bir teslim tarihi seçin.", cssYolu);
                 return;
             }
@@ -532,12 +558,12 @@ public class PencereYardimcisi {
             if (duzenlemeModu) {
                 grup.gorevBilgileriniGuncelle(
                         duzenlenen.getGorevNo(), ad, taNotlar.getText().trim(),
-                        cbSorumlu.getValue(), grupAdi, oncelik, dpTarih.getValue(), cbDurum.getValue()
+                        cbSorumlu.getValue(), grupAdi, oncelik, secilenTarih, cbDurum.getValue()
                 );
             } else {
                 grup.gorevEkle(
                         cbProje.getValue(), ad, taNotlar.getText().trim(),
-                        cbSorumlu.getValue(), grupAdi, oncelik, dpTarih.getValue(), cbDurum.getValue()
+                        cbSorumlu.getValue(), grupAdi, oncelik, secilenTarih, cbDurum.getValue()
                 );
             }
             kaydedildi[0] = true;

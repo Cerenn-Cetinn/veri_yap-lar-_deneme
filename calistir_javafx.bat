@@ -1,4 +1,5 @@
 @echo off
+cd /d "%~dp0"
 chcp 65001 >nul
 set FX_LIB=C:\Users\Ceren\javafx-sdk\javafx-sdk-21.0.5\lib
 if not exist out\ui mkdir out\ui

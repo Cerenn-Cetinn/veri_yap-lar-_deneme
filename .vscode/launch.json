@@ -6,6 +6,7 @@
       "name": "JavaFX Calistir (Main)",
       "request": "launch",
       "mainClass": "Main",
+      "cwd": "${workspaceFolder}",
       "vmArgs": "--module-path \"C:/Users/Ceren/javafx-sdk/javafx-sdk-21.0.5/lib\" --add-modules javafx.controls"
     }
   ]

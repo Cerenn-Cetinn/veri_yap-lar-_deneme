@@ -13,16 +13,16 @@ UYE;3;Murat Soylu;Grup B
 UYE;4;Selin Öztürk;Grup C
 UYE;5;Ahmet Ak;Grup E
 UYE;6;Zeynep Yılmaz;Grup F
-GOREV;1;1;AVL Dengeleme Algoritması;Sol-sağ rotasyon adımlarının yazılması;2026-12-18;DEVAM_EDIYOR;2;1;Grup A
-GOREV;2;1;Düğüm Ekleme Animasyonu;JavaFX canvas üzerinde geçişler;2026-12-20;YAPILACAK;3;2;Grup A
-GOREV;3;1;Ağaç Test Senaryoları;Birim testlerin hazırlanması;2026-12-13;TAMAMLANDI;4;1;Grup A
-GOREV;4;1;Rapor ve Karmaşıklık Özeti;O(log n) analiz tablosu;2026-12-16;TAMAMLANDI;3;2;Grup A
-GOREV;5;2;B-Tree Arama ve Ekleme;Derece 3 düğüm bölme mantığı;2026-12-19;DEVAM_EDIYOR;3;3;Grup B
-GOREV;6;2;Veri Yapıları Raporu;Karmaşıklık analizi bölümü;2026-12-12;TAMAMLANDI;4;3;Grup B
-GOREV;7;3;Dijkstra En Kısa Yol Testi;Öncelik kuyruğu ile yol hesaplama;2026-12-12;DEVAM_EDIYOR;1;4;Grup C
-GOREV;8;3;Komşuluk Matrisi Okuyucu;Dosyadan graf verisi yükleme;2026-12-17;YAPILACAK;2;4;Grup C
-GOREV;9;4;Frekans Tablosu Oluşturma;Karakter sayımı ve Min-Heap kurulumu;2026-12-13;TAMAMLANDI;2;2;Grup D
-GOREV;10;4;Sıkıştırma Çıktı Modülü;Bit bazlı kodlama testi;2026-12-13;TAMAMLANDI;3;2;Grup D
-GOREV;11;5;Çakışma Zinciri Testleri;Separate chaining performans ölçümü;2026-12-18;DEVAM_EDIYOR;2;5;Grup E
-GOREV;12;5;Hash Fonksiyonu Raporu;Modüler dağılım analizi;2026-12-13;TAMAMLANDI;3;5;Grup E
-GOREV;13;6;Trie Önek Ağacı;Kelime ekleme ve önek arama;2026-12-21;YAPILACAK;2;6;Grup F
+GOREV;1;1;AVL Dengeleme Algoritması;Sol-sağ rotasyon adımlarının yazılması;2026-12-19;DEVAM_EDIYOR;2;1;Grup A
+GOREV;2;1;Düğüm Ekleme Animasyonu;JavaFX canvas üzerinde geçişler;2026-12-21;YAPILACAK;3;2;Grup A
+GOREV;3;1;Ağaç Test Senaryoları;Birim testlerin hazırlanması;2026-12-14;TAMAMLANDI;4;1;Grup A
+GOREV;4;1;Rapor ve Karmaşıklık Özeti;O(log n) analiz tablosu;2026-12-17;TAMAMLANDI;3;2;Grup A
+GOREV;5;2;B-Tree Arama ve Ekleme;Derece 3 düğüm bölme mantığı;2026-12-20;DEVAM_EDIYOR;3;3;Grup B
+GOREV;6;2;Veri Yapıları Raporu;Karmaşıklık analizi bölümü;2026-12-13;TAMAMLANDI;4;3;Grup B
+GOREV;7;3;Dijkstra En Kısa Yol Testi;Öncelik kuyruğu ile yol hesaplama;2026-12-13;DEVAM_EDIYOR;1;4;Grup C
+GOREV;8;3;Komşuluk Matrisi Okuyucu;Dosyadan graf verisi yükleme;2026-12-18;YAPILACAK;2;4;Grup C
+GOREV;9;4;Frekans Tablosu Oluşturma;Karakter sayımı ve Min-Heap kurulumu;2026-12-14;TAMAMLANDI;2;2;Grup D
+GOREV;10;4;Sıkıştırma Çıktı Modülü;Bit bazlı kodlama testi;2026-12-14;TAMAMLANDI;3;2;Grup D
+GOREV;11;5;Çakışma Zinciri Testleri;Separate chaining performans ölçümü;2026-12-19;DEVAM_EDIYOR;2;5;Grup E
+GOREV;12;5;Hash Fonksiyonu Raporu;Modüler dağılım analizi;2026-12-14;TAMAMLANDI;3;5;Grup E
+GOREV;13;6;Trie Önek Ağacı;Kelime ekleme ve önek arama;2026-12-22;YAPILACAK;2;6;Grup F

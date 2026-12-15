@@ -218,24 +218,15 @@ public class Grup {
     }
 
     private int uygunProjeNoBul() {
-        int no = 1;
-        while (projeBul(no) != null) no++;
-        if (no > projeNoSayac) projeNoSayac = no;
-        return no;
+        return ++projeNoSayac;
     }
 
     private int uygunUyeNoBul() {
-        int no = 1;
-        while (uyeBul(no) != null) no++;
-        if (no > uyeNoSayac) uyeNoSayac = no;
-        return no;
+        return ++uyeNoSayac;
     }
 
     private int uygunGorevNoBul() {
-        int no = 1;
-        while (gorevHashTablosu.ara(no) != null) no++;
-        if (no > gorevNoSayac) gorevNoSayac = no;
-        return no;
+        return ++gorevNoSayac;
     }
 
     public Proje projeEkle(String projeAdi, String grupAdi) {

@@ -14,7 +14,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
-import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -29,46 +28,46 @@ public class VeriDeposu {
     }
 
     public static String varsayilanDosyaYolu() {
-        File projeKoku = projeKokKlasorunuBul();
+        File projeKoku = projeKlasorunuBul();
         File projeDosyasi = new File(projeKoku, "gorev_takip.ogt");
 
-        if (klasorYazilabilirMi(projeKoku)) {
+        if (yazilabilirMi(projeKoku)) {
             return projeDosyasi.getAbsolutePath();
         }
 
-        File kullaniciKlasoru = guvenliVeriKlasoruBul();
-        if (!kullaniciKlasoru.exists()) {
-            kullaniciKlasoru.mkdirs();
+        File yedekKlasor = yedekKlasoruBul();
+        if (!yedekKlasor.exists()) {
+            yedekKlasor.mkdirs();
         }
-        File kullaniciDosyasi = new File(kullaniciKlasoru, "gorev_takip.ogt");
-        if (!kullaniciDosyasi.exists() && projeDosyasi.exists()) {
+        File yedekDosya = new File(yedekKlasor, "gorev_takip.ogt");
+        if (!yedekDosya.exists() && projeDosyasi.exists()) {
             try {
-                Files.copy(projeDosyasi.toPath(), kullaniciDosyasi.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(projeDosyasi.toPath(), yedekDosya.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException ignored) {
             }
         }
-        return kullaniciDosyasi.getAbsolutePath();
+        return yedekDosya.getAbsolutePath();
     }
 
-    private static File projeKokKlasorunuBul() {
+    private static File projeKlasorunuBul() {
         try {
             File kodYeri = new File(VeriDeposu.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-            File taban = kodYeri.isFile() ? kodYeri.getParentFile() : kodYeri;
-            if (taban != null && ("out".equalsIgnoreCase(taban.getName()) || "bin".equalsIgnoreCase(taban.getName()))) {
-                File ust = taban.getParentFile();
+            File klasor = kodYeri.isFile() ? kodYeri.getParentFile() : kodYeri;
+            if (klasor != null && ("out".equalsIgnoreCase(klasor.getName()) || "bin".equalsIgnoreCase(klasor.getName()))) {
+                File ust = klasor.getParentFile();
                 if (ust != null && ust.isDirectory()) {
                     return ust;
                 }
             }
-            if (taban != null && taban.isDirectory()) {
-                return taban;
+            if (klasor != null && klasor.isDirectory()) {
+                return klasor;
             }
-        } catch (URISyntaxException | SecurityException ignored) {
+        } catch (Exception ignored) {
         }
         return new File(".").getAbsoluteFile();
     }
 
-    private static File guvenliVeriKlasoruBul() {
+    private static File yedekKlasoruBul() {
         String localApp = System.getenv("LOCALAPPDATA");
         if (localApp != null && !localApp.trim().isEmpty()) {
             return new File(localApp.trim(), "OgrenciGorevTakip");
@@ -76,13 +75,16 @@ public class VeriDeposu {
         return new File(System.getProperty("user.home"), ".ogrenci_gorev_takip");
     }
 
-    private static boolean klasorYazilabilirMi(File klasor) {
-        if (klasor == null) return false;
-        if (!klasor.exists() && !klasor.mkdirs()) return false;
-        File test = new File(klasor, ".ogt_yazma_testi.tmp");
+    private static boolean yazilabilirMi(File klasor) {
+        if (klasor == null) {
+            return false;
+        }
+        if (!klasor.exists() && !klasor.mkdirs()) {
+            return false;
+        }
+        File test = new File(klasor, ".yazma_testi.tmp");
         try (FileOutputStream fos = new FileOutputStream(test, false)) {
             fos.write('1');
-            fos.flush();
         } catch (IOException e) {
             return false;
         }
@@ -95,7 +97,9 @@ public class VeriDeposu {
     }
 
     private String temizle(String s) {
-        if (s == null) return "";
+        if (s == null) {
+            return "";
+        }
         return s.replace(";", ",").replace("\n", " ").replace("\r", "");
     }
 
@@ -152,6 +156,10 @@ public class VeriDeposu {
             return false;
         }
 
+        return geciciyiDegistir(gecici);
+    }
+
+    private boolean geciciyiDegistir(File gecici) {
         try {
             Files.move(gecici.toPath(), dosya.toPath(), StandardCopyOption.REPLACE_EXISTING);
             return true;
@@ -184,55 +192,57 @@ public class VeriDeposu {
                         satir = satir.substring(1);
                     }
                 }
-                if (satir.trim().isEmpty()) continue;
-
-                String[] p = satir.split(";", -1);
-                try {
-                    if (p[0].equals("SAYAC") && p.length >= 4) {
-                        grup.sayaclariAyarla(
-                                Integer.parseInt(p[1].trim()),
-                                Integer.parseInt(p[2].trim()),
-                                Integer.parseInt(p[3].trim())
-                        );
-                    } else if (p[0].equals("OTURUM") && p.length >= 3) {
-                        grup.oturumAyarla(p[1], Boolean.parseBoolean(p[2].trim()));
-                    } else if (p[0].equals("HESAP") && p.length >= 5) {
-                        grup.kullaniciYukle(p[1], p[2], p[3], p[4]);
-                    } else if (p[0].equals("PROJE") && p.length >= 5) {
-                        grup.projeYukle(Integer.parseInt(p[1].trim()), p[2], p[3], ProjeDurumu.valueOf(p[4].trim()));
-                    } else if (p[0].equals("UYE") && p.length >= 4) {
-                        grup.uyeYukle(Integer.parseInt(p[1].trim()), p[2], p[3]);
-                    } else if (p[0].equals("GOREV") && p.length >= 10) {
-                        LocalDate tarih = (p[5] == null || p[5].trim().isEmpty() || "null".equals(p[5].trim()))
-                                ? LocalDate.now()
-                                : LocalDate.parse(p[5].trim());
-                        grup.gorevYukle(
-                                Integer.parseInt(p[1].trim()),
-                                Integer.parseInt(p[2].trim()),
-                                p[3],
-                                p[4],
-                                tarih,
-                                GorevDurumu.valueOf(p[6].trim()),
-                                Integer.parseInt(p[7].trim()),
-                                Integer.parseInt(p[8].trim()),
-                                p[9]
-                        );
-                    } else if (p[0].equals("UNDO") && p.length >= 5) {
-                        grup.undoYukle(
-                                Integer.parseInt(p[1].trim()),
-                                p[2],
-                                GorevDurumu.valueOf(p[3].trim()),
-                                GorevDurumu.valueOf(p[4].trim())
-                        );
-                    }
-                } catch (Exception satirHatasi) {
-                    System.out.println("Satir okunamadi: " + satirHatasi.getMessage());
+                if (satir.trim().isEmpty()) {
+                    continue;
                 }
+                satirOku(grup, satir.split(";", -1));
             }
         } catch (Exception e) {
             System.out.println("Yukleme hatasi: " + e.getMessage());
         } finally {
             grup.setYuklemeModu(false);
+        }
+    }
+
+    private void satirOku(Grup grup, String[] p) {
+        try {
+            String tur = p[0];
+            if (tur.equals("SAYAC") && p.length >= 4) {
+                grup.sayaclariAyarla(
+                        Integer.parseInt(p[1].trim()),
+                        Integer.parseInt(p[2].trim()),
+                        Integer.parseInt(p[3].trim())
+                );
+            } else if (tur.equals("OTURUM") && p.length >= 3) {
+                grup.oturumAyarla(p[1], Boolean.parseBoolean(p[2].trim()));
+            } else if (tur.equals("HESAP") && p.length >= 5) {
+                grup.kullaniciYukle(p[1], p[2], p[3], p[4]);
+            } else if (tur.equals("PROJE") && p.length >= 5) {
+                grup.projeYukle(Integer.parseInt(p[1].trim()), p[2], p[3], ProjeDurumu.valueOf(p[4].trim()));
+            } else if (tur.equals("UYE") && p.length >= 4) {
+                grup.uyeYukle(Integer.parseInt(p[1].trim()), p[2], p[3]);
+            } else if (tur.equals("GOREV") && p.length >= 10) {
+                String t = (p[5] != null) ? p[5].trim() : "";
+                LocalDate tarih = (t.isEmpty() || "null".equals(t)) ? LocalDate.now() : LocalDate.parse(t);
+                grup.gorevYukle(
+                        Integer.parseInt(p[1].trim()),
+                        Integer.parseInt(p[2].trim()),
+                        p[3], p[4], tarih,
+                        GorevDurumu.valueOf(p[6].trim()),
+                        Integer.parseInt(p[7].trim()),
+                        Integer.parseInt(p[8].trim()),
+                        p[9]
+                );
+            } else if (tur.equals("UNDO") && p.length >= 5) {
+                grup.undoYukle(
+                        Integer.parseInt(p[1].trim()),
+                        p[2],
+                        GorevDurumu.valueOf(p[3].trim()),
+                        GorevDurumu.valueOf(p[4].trim())
+                );
+            }
+        } catch (Exception e) {
+            System.out.println("Satir okunamadi: " + e.getMessage());
         }
     }
 }

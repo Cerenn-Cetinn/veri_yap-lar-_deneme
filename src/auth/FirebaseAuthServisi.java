@@ -21,25 +21,37 @@ public class FirebaseAuthServisi {
     }
 
     public static boolean buyukHarfVarMi(String sifre) {
-        if (sifre == null) return false;
+        if (sifre == null) {
+            return false;
+        }
         for (int i = 0; i < sifre.length(); i++) {
-            if (Character.isUpperCase(sifre.charAt(i))) return true;
+            if (Character.isUpperCase(sifre.charAt(i))) {
+                return true;
+            }
         }
         return false;
     }
 
     public static boolean kucukHarfVarMi(String sifre) {
-        if (sifre == null) return false;
+        if (sifre == null) {
+            return false;
+        }
         for (int i = 0; i < sifre.length(); i++) {
-            if (Character.isLowerCase(sifre.charAt(i))) return true;
+            if (Character.isLowerCase(sifre.charAt(i))) {
+                return true;
+            }
         }
         return false;
     }
 
     public static boolean rakamVarMi(String sifre) {
-        if (sifre == null) return false;
+        if (sifre == null) {
+            return false;
+        }
         for (int i = 0; i < sifre.length(); i++) {
-            if (Character.isDigit(sifre.charAt(i))) return true;
+            if (Character.isDigit(sifre.charAt(i))) {
+                return true;
+            }
         }
         return false;
     }
@@ -135,7 +147,7 @@ public class FirebaseAuthServisi {
 
         if (!dogrulandi) {
             return new AuthSonuc(false, true,
-                    "E-posta adresiniz henüz doğrulanmamış. Lütfen gelen kutunuzdaki (veya spam klasöründeki) doğrulama bağlantısına tıklayın.",
+                    "E-posta adresiniz henüz doğrulanmamış. Lütfen gelen kutunuzdaki veya spam klasöründeki doğrulama bağlantısına tıklayın.",
                     idToken, eposta, isim);
         }
 
@@ -198,15 +210,16 @@ public class FirebaseAuthServisi {
 
             HttpResponse<String> cevap = http.send(istek, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             boolean ok = cevap.statusCode() >= 200 && cevap.statusCode() < 300;
-            return new HttpYanit(ok, cevap.body() != null ? cevap.body() : "");
+            String metin = (cevap.body() != null) ? cevap.body() : "";
+            return new HttpYanit(ok, metin);
         } catch (Exception e) {
-            return new HttpYanit(false, "{\"error\":{\"message\":\"NETWORK_ERROR:" + e.getMessage() + "\"}}");
+            return new HttpYanit(false, "{\"error\":{\"message\":\"NETWORK_ERROR\"}}");
         }
     }
 
     private String hataMesajiCevir(String json) {
         String kod = jsonMetinOku(json, "message");
-        if (kod.startsWith("NETWORK_ERROR")) {
+        if (kod.contains("NETWORK_ERROR")) {
             return "Firebase sunucusuna bağlanılamadı. İnternet bağlantınızı kontrol edin.";
         }
         if (kod.contains("EMAIL_EXISTS")) {
@@ -218,12 +231,6 @@ public class FirebaseAuthServisi {
         if (kod.contains("WEAK_PASSWORD") || kod.contains("PASSWORD_DOES_NOT_MEET_REQUIREMENTS")) {
             return "Şifre kurallara uymuyor (en az 6 karakter, 1 büyük harf, 1 küçük harf ve 1 rakam).";
         }
-        if (kod.contains("EXPIRED_OOB_CODE")) {
-            return "Sıfırlama bağlantısının süresi dolmuş. Yeni bir sıfırlama maili isteyin.";
-        }
-        if (kod.contains("INVALID_OOB_CODE")) {
-            return "Sıfırlama bağlantısı/kodu geçersiz veya daha önce kullanılmış.";
-        }
         if (kod.contains("INVALID_LOGIN_CREDENTIALS") || kod.contains("INVALID_PASSWORD") || kod.contains("EMAIL_NOT_FOUND")) {
             return "E-posta adresi veya şifre hatalı.";
         }
@@ -234,58 +241,55 @@ public class FirebaseAuthServisi {
             return "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.";
         }
         if (kod.contains("OPERATION_NOT_ALLOWED") || kod.contains("PASSWORD_LOGIN_DISABLED")) {
-            return "Firebase konsolunda E-posta/Şifre girişi henüz etkinleştirilmemiş (Authentication > Sign-in method > E-posta/Şifre).";
+            return "Firebase konsolunda E-posta/Şifre girişi etkinleştirilmemiş.";
         }
-        if (!kod.isEmpty()) {
-            return "İşlem başarısız (" + kod + ").";
-        }
-        return "Firebase doğrulama hatası oluştu.";
+        return kod.isEmpty() ? "Firebase doğrulama hatası oluştu." : "İşlem başarısız (" + kod + ").";
     }
 
     private String jsonTemizle(String s) {
-        if (s == null) return "";
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\') sb.append("\\\\");
-            else if (c == '"') sb.append("\\\"");
-            else if (c == '\n') sb.append("\\n");
-            else if (c == '\r') sb.append("\\r");
-            else if (c == '\t') sb.append("\\t");
-            else sb.append(c);
+        if (s == null) {
+            return "";
         }
-        return sb.toString();
+        return s.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("\t", "\\t");
     }
 
     private String jsonMetinOku(String json, String anahtar) {
-        if (json == null || json.isEmpty()) return "";
+        if (json == null || json.isEmpty()) {
+            return "";
+        }
         String aranan = "\"" + anahtar + "\"";
         int idx = json.indexOf(aranan);
-        if (idx < 0) return "";
+        if (idx < 0) {
+            return "";
+        }
         int ikiNokta = json.indexOf(':', idx + aranan.length());
-        if (ikiNokta < 0) return "";
+        if (ikiNokta < 0) {
+            return "";
+        }
         int bas = json.indexOf('"', ikiNokta + 1);
-        if (bas < 0) return "";
+        if (bas < 0) {
+            return "";
+        }
+
         StringBuilder sb = new StringBuilder();
-        boolean kacis = false;
         for (int i = bas + 1; i < json.length(); i++) {
             char c = json.charAt(i);
-            if (kacis) {
-                if (c == 'n') sb.append('\n');
-                else if (c == 'r') sb.append('\r');
-                else if (c == 't') sb.append('\t');
-                else if (c == 'u' && i + 4 < json.length()) {
-                    try {
-                        sb.append((char) Integer.parseInt(json.substring(i + 1, i + 5), 16));
-                        i += 4;
-                    } catch (NumberFormatException ignored) {
-                    }
+            if (c == '\\' && i + 1 < json.length()) {
+                char sonraki = json.charAt(++i);
+                if (sonraki == 'n') sb.append('\n');
+                else if (sonraki == 'r') sb.append('\r');
+                else if (sonraki == 't') sb.append('\t');
+                else if (sonraki == 'u' && i + 4 < json.length()) {
+                    String hex = json.substring(i + 1, i + 5);
+                    sb.append((char) Integer.parseInt(hex, 16));
+                    i += 4;
                 } else {
-                    sb.append(c);
+                    sb.append(sonraki);
                 }
-                kacis = false;
-            } else if (c == '\\') {
-                kacis = true;
             } else if (c == '"') {
                 break;
             } else {
@@ -296,14 +300,22 @@ public class FirebaseAuthServisi {
     }
 
     private boolean jsonBooleanOku(String json, String anahtar) {
-        if (json == null || json.isEmpty()) return false;
+        if (json == null || json.isEmpty()) {
+            return false;
+        }
         String aranan = "\"" + anahtar + "\"";
         int idx = json.indexOf(aranan);
-        if (idx < 0) return false;
+        if (idx < 0) {
+            return false;
+        }
         int ikiNokta = json.indexOf(':', idx + aranan.length());
-        if (ikiNokta < 0) return false;
+        if (ikiNokta < 0) {
+            return false;
+        }
         int i = ikiNokta + 1;
-        while (i < json.length() && Character.isWhitespace(json.charAt(i))) i++;
+        while (i < json.length() && Character.isWhitespace(json.charAt(i))) {
+            i++;
+        }
         return json.startsWith("true", i);
     }
 }

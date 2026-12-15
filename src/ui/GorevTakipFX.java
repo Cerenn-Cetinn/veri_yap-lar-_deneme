@@ -47,7 +47,6 @@ public class GorevTakipFX extends Application {
     private final Grup grup = new Grup();
     private final FirebaseAuthServisi firebaseAuth = new FirebaseAuthServisi();
     private Stage anaPencere;
-    private String cssYolu = null;
     private Proje seciliProje = null;
     private String projeFiltreModu = "TUMU";
     private boolean detayOncelikSirali = false;
@@ -109,6 +108,7 @@ public class GorevTakipFX extends Application {
         VeriDeposu depo = new VeriDeposu(VeriDeposu.varsayilanDosyaYolu());
         grup.veriDeposuBagla(depo);
 
+        String cssYolu = null;
         URL cssUrl = getClass().getResource("/ui/style.css");
         if (cssUrl != null) {
             cssYolu = cssUrl.toExternalForm();
@@ -184,7 +184,7 @@ public class GorevTakipFX extends Application {
 
         Button btnUnuttum = new Button("Şifremi Unuttum?");
         btnUnuttum.getStyleClass().add("auth-link");
-        btnUnuttum.setOnAction(e -> PencereYardimcisi.sifreSifirlaModal(anaPencere, firebaseAuth, txtGirisMail.getText().trim(), cssYolu));
+        btnUnuttum.setOnAction(e -> PencereYardimcisi.sifreSifirlaModal(anaPencere, firebaseAuth, txtGirisMail.getText().trim()));
 
         Region rAra = new Region();
         HBox.setHgrow(rAra, Priority.ALWAYS);
@@ -227,7 +227,7 @@ public class GorevTakipFX extends Application {
                     } else if (sonuc.dogrulamaGerekli) {
                         hataGoster(lHata, "E-posta doğrulanmadı. Gelen kutunuzdaki bağlantıya tıklayın.");
                         PencereYardimcisi.dogrulamaBekleniyorModal(
-                                anaPencere, firebaseAuth, mail, sonuc.idToken, sonuc.mesaj, cssYolu);
+                                anaPencere, firebaseAuth, mail, sonuc.idToken, sonuc.mesaj);
                     } else {
                         hataGoster(lHata, sonuc.mesaj);
                     }
@@ -355,7 +355,7 @@ public class GorevTakipFX extends Application {
                     if (txtGirisMail != null) txtGirisMail.setText(mail);
                     if (pfGirisSifre != null) pfGirisSifre.clear();
                     katmanGoster(girisEkrani);
-                    PencereYardimcisi.bilgiModal(anaPencere, "Doğrulama E-postası Gönderildi", sonuc.mesaj, cssYolu);
+                    PencereYardimcisi.mailBilgiModal(anaPencere, "Doğrulama E-postası Gönderildi", sonuc.mesaj);
                 });
             }, "firebase-signup").start();
         });
@@ -541,7 +541,7 @@ public class GorevTakipFX extends Application {
         profilKarti.getStyleClass().add("profile-chip");
         profilKarti.setAlignment(Pos.CENTER_LEFT);
         profilKarti.setOnMouseClicked(e -> {
-            int karar = PencereYardimcisi.profilModal(anaPencere, grup, firebaseAuth, lblProfilAd.getText(), cssYolu);
+            int karar = PencereYardimcisi.profilModal(anaPencere, grup, firebaseAuth, lblProfilAd.getText());
             if (karar == 1 && grup.getAktifKullanici() != null) {
                 lblProfilAd.setText(grup.getAktifKullanici().getAdSoyad());
             } else if (karar == 2) {
@@ -912,7 +912,7 @@ public class GorevTakipFX extends Application {
         }
         mesaj += " kalıcı olarak silinecek. Devam edilsin mi?";
 
-        if (!PencereYardimcisi.onayModal(anaPencere, "Projeyi Sil", mesaj, "Projeyi Sil", cssYolu)) {
+        if (!PencereYardimcisi.onayModal(anaPencere, "Projeyi Sil", mesaj, "Projeyi Sil")) {
             return;
         }
 
@@ -1262,7 +1262,7 @@ public class GorevTakipFX extends Application {
             }
         }
         if (silinen == 0) {
-            PencereYardimcisi.bilgiModal(anaPencere, "Seçim Yok", "Silmek için tablodaki kutucukları işaretleyin veya bir satır seçin.", cssYolu);
+            PencereYardimcisi.hataModal(anaPencere, "Seçim Yok", "Silmek için tablodaki kutucukları işaretleyin veya bir satır seçin.");
             return;
         }
         if (chkTumunuSec != null) chkTumunuSec.setSelected(false);
@@ -1365,13 +1365,13 @@ public class GorevTakipFX extends Application {
     }
 
     private void hizliProjeEkle() {
-        if (PencereYardimcisi.yeniProjeModal(anaPencere, grup, cssYolu)) {
+        if (PencereYardimcisi.yeniProjeModal(anaPencere, grup)) {
             anaSayfayiYenile();
         }
     }
 
     private void yeniGorevAc() {
-        if (PencereYardimcisi.yeniGorevModal(anaPencere, grup, seciliProje, cssYolu)) {
+        if (PencereYardimcisi.yeniGorevModal(anaPencere, grup, seciliProje)) {
             if (anaSayfa.isVisible()) anaSayfayiYenile();
             else tabloyuGuncelle(detayOncelikSirali ? filtreliSirala(true) : aktifKaynakGorevler());
             lblBilgi.setText("Yeni görev kaydedildi.");
@@ -1379,7 +1379,7 @@ public class GorevTakipFX extends Application {
     }
 
     private void gorevDuzenleAc(Gorev g) {
-        if (PencereYardimcisi.gorevDuzenleModal(anaPencere, grup, g, cssYolu)) {
+        if (PencereYardimcisi.gorevDuzenleModal(anaPencere, grup, g)) {
             tabloyuGuncelle(aktifKaynakGorevler());
             lblBilgi.setText(g.getFormatliKod() + " güncellendi.");
         }
@@ -1388,7 +1388,7 @@ public class GorevTakipFX extends Application {
     private void geriAl() {
         String sonuc = grup.geriAl();
         if (sonuc == null) {
-            PencereYardimcisi.bilgiModal(anaPencere, "Geri Alınacak İşlem Yok", "Geri alınabilecek bir görev durumu değişikliği bulunmuyor.", cssYolu);
+            PencereYardimcisi.hataModal(anaPencere, "Geri Alınacak İşlem Yok", "Geri alınabilecek bir görev durumu değişikliği bulunmuyor.");
             return;
         }
         if (anaSayfa.isVisible()) anaSayfayiYenile();

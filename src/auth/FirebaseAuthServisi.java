@@ -1,6 +1,7 @@
 package auth;
 
 import java.net.URI;
+import java.net.URLDecoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -15,6 +16,41 @@ public class FirebaseAuthServisi {
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(12))
             .build();
+
+    public static boolean enAzAltiKarakter(String sifre) {
+        return sifre != null && sifre.length() >= 6;
+    }
+
+    public static boolean buyukHarfVarMi(String sifre) {
+        if (sifre == null) return false;
+        for (int i = 0; i < sifre.length(); i++) {
+            if (Character.isUpperCase(sifre.charAt(i))) return true;
+        }
+        return false;
+    }
+
+    public static boolean kucukHarfVarMi(String sifre) {
+        if (sifre == null) return false;
+        for (int i = 0; i < sifre.length(); i++) {
+            if (Character.isLowerCase(sifre.charAt(i))) return true;
+        }
+        return false;
+    }
+
+    public static boolean rakamVarMi(String sifre) {
+        if (sifre == null) return false;
+        for (int i = 0; i < sifre.length(); i++) {
+            if (Character.isDigit(sifre.charAt(i))) return true;
+        }
+        return false;
+    }
+
+    public static boolean sifreGecerliMi(String sifre) {
+        return enAzAltiKarakter(sifre)
+                && buyukHarfVarMi(sifre)
+                && kucukHarfVarMi(sifre)
+                && rakamVarMi(sifre);
+    }
 
     public static class AuthSonuc {
         public final boolean basarili;
@@ -36,6 +72,12 @@ public class FirebaseAuthServisi {
     }
 
     public AuthSonuc kayitOl(String adSoyad, String eposta, String sifre) {
+        if (!sifreGecerliMi(sifre)) {
+            return new AuthSonuc(false, false,
+                    "Şifre en az 6 karakter olmalı; en az 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir.",
+                    null, eposta, adSoyad);
+        }
+
         String govde = "{\"email\":\"" + jsonTemizle(eposta)
                 + "\",\"password\":\"" + jsonTemizle(sifre)
                 + "\",\"returnSecureToken\":true}";
@@ -120,8 +162,47 @@ public class FirebaseAuthServisi {
             return new AuthSonuc(false, false, hataMesajiCevir(yanit.govde), null, eposta, "");
         }
         return new AuthSonuc(true, false,
-                eposta + " adresine şifre sıfırlama bağlantısı gönderildi. E-postadaki bağlantıdan yeni şifrenizi belirleyip giriş yapabilirsiniz.",
+                eposta + " adresine şifre sıfırlama maili gönderildi. Maildeki bağlantıyı açarak veya bağlantıyı aşağıdaki alana yapıştırarak kurallara uygun yeni şifrenizi belirleyebilirsiniz.",
                 null, eposta, "");
+    }
+
+    public AuthSonuc sifreSifirlamayiOnayla(String linkVeyaKod, String yeniSifre) {
+        if (!sifreGecerliMi(yeniSifre)) {
+            return new AuthSonuc(false, false,
+                    "Yeni şifre en az 6 karakter olmalı; en az 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir.",
+                    null, "", "");
+        }
+        String oobCode = oobKoduAyikla(linkVeyaKod);
+        if (oobCode.isEmpty()) {
+            return new AuthSonuc(false, false, "Geçerli bir sıfırlama bağlantısı veya kodu girin.", null, "", "");
+        }
+        String govde = "{\"oobCode\":\"" + jsonTemizle(oobCode)
+                + "\",\"newPassword\":\"" + jsonTemizle(yeniSifre) + "\"}";
+        HttpYanit yanit = post("resetPassword", govde);
+        if (!yanit.basarili) {
+            return new AuthSonuc(false, false, hataMesajiCevir(yanit.govde), null, "", "");
+        }
+        String eposta = jsonMetinOku(yanit.govde, "email");
+        return new AuthSonuc(true, false,
+                "Şifreniz başarıyla güncellendi. Artık yeni şifrenizle giriş yapabilirsiniz.",
+                null, eposta, "");
+    }
+
+    public static String oobKoduAyikla(String giris) {
+        if (giris == null) return "";
+        String temiz = giris.trim();
+        int idx = temiz.indexOf("oobCode=");
+        if (idx >= 0) {
+            int bas = idx + "oobCode=".length();
+            int son = temiz.indexOf('&', bas);
+            String parca = (son >= 0) ? temiz.substring(bas, son) : temiz.substring(bas);
+            try {
+                return URLDecoder.decode(parca, StandardCharsets.UTF_8).trim();
+            } catch (Exception e) {
+                return parca.trim();
+            }
+        }
+        return temiz;
     }
 
     public boolean adSoyadGuncelle(String idToken, String yeniAdSoyad) {
@@ -174,8 +255,14 @@ public class FirebaseAuthServisi {
         if (kod.contains("INVALID_EMAIL")) {
             return "Geçersiz e-posta adresi biçimi.";
         }
-        if (kod.contains("WEAK_PASSWORD")) {
-            return "Şifre çok zayıf. En az 6 karakter girin.";
+        if (kod.contains("WEAK_PASSWORD") || kod.contains("PASSWORD_DOES_NOT_MEET_REQUIREMENTS")) {
+            return "Şifre kurallara uymuyor (en az 6 karakter, 1 büyük harf, 1 küçük harf ve 1 rakam).";
+        }
+        if (kod.contains("EXPIRED_OOB_CODE")) {
+            return "Sıfırlama bağlantısının süresi dolmuş. Yeni bir sıfırlama maili isteyin.";
+        }
+        if (kod.contains("INVALID_OOB_CODE")) {
+            return "Sıfırlama bağlantısı/kodu geçersiz veya daha önce kullanılmış.";
         }
         if (kod.contains("INVALID_LOGIN_CREDENTIALS") || kod.contains("INVALID_PASSWORD") || kod.contains("EMAIL_NOT_FOUND")) {
             return "E-posta adresi veya şifre hatalı.";

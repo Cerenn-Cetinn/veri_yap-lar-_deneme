@@ -265,10 +265,10 @@ public class GorevTakipFX extends Application {
         StackPane kok = new StackPane();
         kok.getStyleClass().add("auth-bg");
 
-        VBox kart = new VBox(12);
+        VBox kart = new VBox(10);
         kart.getStyleClass().add("auth-card");
-        kart.setMaxWidth(420);
-        kart.setMaxHeight(585);
+        kart.setMaxWidth(430);
+        kart.setMaxHeight(695);
         kart.setAlignment(Pos.TOP_CENTER);
 
         Label lBaslik = new Label("Hesap Oluştur");
@@ -297,7 +297,10 @@ public class GorevTakipFX extends Application {
         TextField tf2 = new TextField();
         HBox sifre2Kutusu = sifreKutusuOlustur("Şifreyi Tekrar Girin", pf2, tf2);
 
+        VBox sifreKurallari = PencereYardimcisi.sifreKuralKutusuOlustur(pf1, pf2);
+
         Label lHata = new Label();
+        lHata.setWrapText(true);
         lHata.setStyle("-fx-text-fill: #F87171; -fx-font-size: 12px;");
         lHata.setVisible(false);
         lHata.setManaged(false);
@@ -322,8 +325,8 @@ public class GorevTakipFX extends Application {
                 hataGoster(lHata, "Geçerli bir e-posta adresi girin.");
                 return;
             }
-            if (s1.length() < 6) {
-                hataGoster(lHata, "Şifre en az 6 karakter olmalıdır.");
+            if (!FirebaseAuthServisi.sifreGecerliMi(s1)) {
+                hataGoster(lHata, "Şifre en az 6 karakter olmalı; en az 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir.");
                 return;
             }
             if (!s1.equals(s2)) {
@@ -370,7 +373,7 @@ public class GorevTakipFX extends Application {
 
         kart.getChildren().addAll(
                 parlakLogoOlustur(), lBaslik, lAlt,
-                adKutusu, mailKutusu, sifre1Kutusu, sifre2Kutusu,
+                adKutusu, mailKutusu, sifre1Kutusu, sifre2Kutusu, sifreKurallari,
                 lHata, btnKayit, dikeyAra, alt
         );
         VBox.setMargin(adKutusu, new Insets(6, 0, 0, 0));

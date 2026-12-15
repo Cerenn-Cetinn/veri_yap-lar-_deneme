@@ -9,6 +9,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
@@ -49,10 +50,56 @@ public class PencereYardimcisi {
         alt.setPadding(new Insets(0, 22, 18, 22));
 
         kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 420, 200);
+        Scene sc = new Scene(kok, 440, 225, Color.web("#111A2E"));
         if (cssYolu != null) sc.getStylesheets().add(cssYolu);
         modal.setScene(sc);
         modal.showAndWait();
+    }
+
+    public static VBox sifreKuralKutusuOlustur(TextField sifreAlani, TextField tekrarAlani) {
+        Label lUzunluk = new Label();
+        Label lBuyuk = new Label();
+        Label lKucuk = new Label();
+        Label lRakam = new Label();
+        Label lEslesme = (tekrarAlani != null) ? new Label() : null;
+
+        Runnable guncelle = () -> {
+            String s1 = sifreAlani.getText() != null ? sifreAlani.getText() : "";
+            kuralEtiketiAyarla(lUzunluk, FirebaseAuthServisi.enAzAltiKarakter(s1), "En az 6 karakter");
+            kuralEtiketiAyarla(lBuyuk, FirebaseAuthServisi.buyukHarfVarMi(s1), "En az 1 büyük harf (A-Z)");
+            kuralEtiketiAyarla(lKucuk, FirebaseAuthServisi.kucukHarfVarMi(s1), "En az 1 küçük harf (a-z)");
+            kuralEtiketiAyarla(lRakam, FirebaseAuthServisi.rakamVarMi(s1), "En az 1 rakam (0-9)");
+            if (lEslesme != null && tekrarAlani != null) {
+                String s2 = tekrarAlani.getText() != null ? tekrarAlani.getText() : "";
+                boolean eslesti = !s1.isEmpty() && s1.equals(s2);
+                kuralEtiketiAyarla(lEslesme, eslesti, "Şifreler eşleşiyor");
+            }
+        };
+
+        sifreAlani.textProperty().addListener((obs, o, n) -> guncelle.run());
+        if (tekrarAlani != null) {
+            tekrarAlani.textProperty().addListener((obs, o, n) -> guncelle.run());
+        }
+        guncelle.run();
+
+        VBox kutu = new VBox(3);
+        kutu.setAlignment(Pos.CENTER_LEFT);
+        kutu.setStyle("-fx-background-color: #0D182C; -fx-border-color: #1F3252; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 12 8 12;");
+        kutu.getChildren().addAll(lUzunluk, lBuyuk, lKucuk, lRakam);
+        if (lEslesme != null) {
+            kutu.getChildren().add(lEslesme);
+        }
+        return kutu;
+    }
+
+    private static void kuralEtiketiAyarla(Label lbl, boolean gecerli, String metin) {
+        if (gecerli) {
+            lbl.setText("✓ " + metin);
+            lbl.setStyle("-fx-text-fill: #34D399; -fx-font-size: 11.5px; -fx-font-weight: bold;");
+        } else {
+            lbl.setText("✗ " + metin);
+            lbl.setStyle("-fx-text-fill: #F87171; -fx-font-size: 11.5px;");
+        }
     }
 
     public static boolean onayModal(Stage sahip, String baslik, String mesaj, String onayMetni, String cssYolu) {
@@ -138,77 +185,169 @@ public class PencereYardimcisi {
     }
 
     public static void sifreSifirlaModal(Stage sahip, FirebaseAuthServisi firebaseAuth, String varsayilanEposta, String cssYolu) {
-        Stage modal = modalHazirla(sahip, "Şifre Sıfırlama", 440, 265);
+        final String[] sonucBaslik = {null};
+        final String[] sonucMesaj = {null};
+
+        Stage modal = modalHazirla(sahip, "Şifre Sıfırlama", 500, 560);
 
         VBox kok = new VBox(0);
         kok.getStyleClass().add("modal-root");
-        HBox header = headerOlustur("Şifremi Unuttum", "E-posta adresinize Firebase şifre sıfırlama bağlantısı gönderilir.", modal);
+        HBox header = headerOlustur("Şifremi Unuttum", "1) Mailinize sıfırlama bağlantısı gönderin, 2) Kurallara uygun yeni şifrenizi belirleyin.", modal);
 
-        Label lMail = new Label("E-posta Adresi");
-        lMail.getStyleClass().add("field-label");
+        Label lAdim1 = new Label("1. Adım — Sıfırlama Maili Gönder");
+        lAdim1.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12.5px; -fx-font-weight: bold;");
+
         TextField tfMail = new TextField(varsayilanEposta != null ? varsayilanEposta : "");
-        tfMail.setPromptText("ornek@mail.com");
+        tfMail.setPromptText("Kayıtlı e-posta adresiniz...");
         tfMail.getStyleClass().add("dark-input");
+        HBox.setHgrow(tfMail, Priority.ALWAYS);
 
-        Label lDurum = new Label();
-        lDurum.setWrapText(true);
-        lDurum.setStyle("-fx-text-fill: #F87171; -fx-font-size: 12px;");
-        lDurum.setVisible(false);
-        lDurum.setManaged(false);
+        Button btnMailGonder = new Button("Mail Gönder");
+        btnMailGonder.getStyleClass().add("btn-blue");
 
-        VBox orta = new VBox(8, lMail, tfMail, lDurum);
-        orta.setPadding(new Insets(16, 22, 14, 22));
+        HBox mailSatir = new HBox(8, tfMail, btnMailGonder);
+        mailSatir.setAlignment(Pos.CENTER_LEFT);
 
-        Button btnIptal = new Button("İptal");
-        btnIptal.getStyleClass().add("btn-dark");
-        btnIptal.setOnAction(e -> modal.close());
+        Label lMailDurum = new Label();
+        lMailDurum.setWrapText(true);
+        lMailDurum.setVisible(false);
+        lMailDurum.setManaged(false);
 
-        Button btnGonder = new Button("Sıfırlama Maili Gönder");
-        btnGonder.getStyleClass().add("btn-blue");
-        btnGonder.setOnAction(e -> {
+        btnMailGonder.setOnAction(e -> {
             String mail = tfMail.getText().trim();
             if (mail.isEmpty() || !mail.contains("@")) {
-                lDurum.setText("Lütfen geçerli bir e-posta adresi girin.");
-                lDurum.setVisible(true);
-                lDurum.setManaged(true);
+                lMailDurum.setStyle("-fx-text-fill: #F87171; -fx-font-size: 12px;");
+                lMailDurum.setText("Lütfen geçerli bir e-posta adresi girin.");
+                lMailDurum.setVisible(true);
+                lMailDurum.setManaged(true);
                 return;
             }
-            btnGonder.setDisable(true);
-            btnGonder.setText("Gönderiliyor...");
-            lDurum.setVisible(false);
-            lDurum.setManaged(false);
+            btnMailGonder.setDisable(true);
+            btnMailGonder.setText("Gönderiliyor...");
+            lMailDurum.setVisible(false);
+            lMailDurum.setManaged(false);
 
             new Thread(() -> {
                 AuthSonuc sonuc = firebaseAuth.sifreSifirlamaMailiGonder(mail);
                 Platform.runLater(() -> {
-                    btnGonder.setDisable(false);
-                    btnGonder.setText("Sıfırlama Maili Gönder");
+                    btnMailGonder.setDisable(false);
+                    btnMailGonder.setText("Mail Gönder");
+                    lMailDurum.setStyle(sonuc.basarili
+                            ? "-fx-text-fill: #34D399; -fx-font-size: 12px;"
+                            : "-fx-text-fill: #F87171; -fx-font-size: 12px;");
+                    lMailDurum.setText(sonuc.mesaj);
+                    lMailDurum.setVisible(true);
+                    lMailDurum.setManaged(true);
+                });
+            }, "firebase-reset-mail").start();
+        });
+
+        Separator ayirici = new Separator();
+        ayirici.setStyle("-fx-opacity: 0.25;");
+
+        Label lAdim2 = new Label("2. Adım — Maildeki Bağlantı/Kod ile Yeni Şifre Belirle");
+        lAdim2.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12.5px; -fx-font-weight: bold;");
+
+        Label lKod = new Label("Maildeki Bağlantı (veya oobCode)");
+        lKod.getStyleClass().add("field-label");
+        TextField tfKod = new TextField();
+        tfKod.setPromptText("Gelen maildeki linki buraya yapıştırın (veya doğrudan linkten değiştirin)");
+        tfKod.getStyleClass().add("dark-input");
+
+        Label lYeni = new Label("Yeni Şifre");
+        lYeni.getStyleClass().add("field-label");
+        PasswordField pfYeni = new PasswordField();
+        pfYeni.setPromptText("Örn: Proje2026");
+        pfYeni.getStyleClass().add("dark-input");
+
+        Label lTekrar = new Label("Yeni Şifre (Tekrar)");
+        lTekrar.getStyleClass().add("field-label");
+        PasswordField pfTekrar = new PasswordField();
+        pfTekrar.setPromptText("Yeni şifreyi tekrar girin");
+        pfTekrar.getStyleClass().add("dark-input");
+
+        VBox kuralKutusu = sifreKuralKutusuOlustur(pfYeni, pfTekrar);
+
+        Label lOnayHata = new Label();
+        lOnayHata.setWrapText(true);
+        lOnayHata.setStyle("-fx-text-fill: #F87171; -fx-font-size: 12px;");
+        lOnayHata.setVisible(false);
+        lOnayHata.setManaged(false);
+
+        VBox orta = new VBox(8, lAdim1, mailSatir, lMailDurum, ayirici, lAdim2, lKod, tfKod, lYeni, pfYeni, lTekrar, pfTekrar, kuralKutusu, lOnayHata);
+        orta.setPadding(new Insets(14, 22, 12, 22));
+
+        Button btnKapat = new Button("Kapat");
+        btnKapat.getStyleClass().add("btn-dark");
+        btnKapat.setOnAction(e -> modal.close());
+
+        Button btnSifreKaydet = new Button("Yeni Şifreyi Kaydet");
+        btnSifreKaydet.getStyleClass().add("btn-blue");
+        btnSifreKaydet.setOnAction(e -> {
+            String kod = tfKod.getText().trim();
+            String s1 = pfYeni.getText();
+            String s2 = pfTekrar.getText();
+            if (kod.isEmpty()) {
+                lOnayHata.setText("Önce 1. adımdan gelen maildeki bağlantıyı (veya kodu) yapıştırın.");
+                lOnayHata.setVisible(true);
+                lOnayHata.setManaged(true);
+                return;
+            }
+            if (!FirebaseAuthServisi.sifreGecerliMi(s1)) {
+                lOnayHata.setText("Şifre tüm kuralları sağlamalıdır (en az 6 karakter, 1 büyük harf, 1 küçük harf, 1 rakam).");
+                lOnayHata.setVisible(true);
+                lOnayHata.setManaged(true);
+                return;
+            }
+            if (!s1.equals(s2)) {
+                lOnayHata.setText("Yeni şifreler eşleşmiyor.");
+                lOnayHata.setVisible(true);
+                lOnayHata.setManaged(true);
+                return;
+            }
+            btnSifreKaydet.setDisable(true);
+            btnSifreKaydet.setText("Güncelleniyor...");
+            lOnayHata.setVisible(false);
+            lOnayHata.setManaged(false);
+
+            new Thread(() -> {
+                AuthSonuc sonuc = firebaseAuth.sifreSifirlamayiOnayla(kod, s1);
+                Platform.runLater(() -> {
+                    btnSifreKaydet.setDisable(false);
+                    btnSifreKaydet.setText("Yeni Şifreyi Kaydet");
                     if (!sonuc.basarili) {
-                        lDurum.setText(sonuc.mesaj);
-                        lDurum.setVisible(true);
-                        lDurum.setManaged(true);
+                        lOnayHata.setText(sonuc.mesaj);
+                        lOnayHata.setVisible(true);
+                        lOnayHata.setManaged(true);
                     } else {
+                        sonucBaslik[0] = "Şifre Güncellendi";
+                        sonucMesaj[0] = sonuc.mesaj;
                         modal.close();
-                        bilgiModal(sahip, "Şifre Sıfırlama Maili Gönderildi", sonuc.mesaj, cssYolu);
                     }
                 });
-            }, "firebase-reset").start();
+            }, "firebase-reset-confirm").start();
         });
-        tfMail.setOnAction(e -> btnGonder.fire());
 
-        HBox alt = new HBox(10, btnIptal, btnGonder);
+        HBox alt = new HBox(10, btnKapat, btnSifreKaydet);
         alt.setAlignment(Pos.CENTER_RIGHT);
         alt.setPadding(new Insets(4, 22, 18, 22));
 
         kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 440, 265);
+        Scene sc = new Scene(kok, 500, 580, Color.web("#111A2E"));
         if (cssYolu != null) sc.getStylesheets().add(cssYolu);
         modal.setScene(sc);
         modal.showAndWait();
+
+        if (sonucMesaj[0] != null) {
+            bilgiModal(sahip, sonucBaslik[0], sonucMesaj[0], cssYolu);
+        }
     }
 
     public static void dogrulamaBekleniyorModal(Stage sahip, FirebaseAuthServisi firebaseAuth,
                                                 String eposta, String idToken, String mesaj, String cssYolu) {
+        final String[] sonucBaslik = {null};
+        final String[] sonucMesaj = {null};
+
         Stage modal = modalHazirla(sahip, "E-posta Doğrulaması Gerekli", 460, 245);
 
         VBox kok = new VBox(0);
@@ -230,11 +369,9 @@ public class PencereYardimcisi {
             new Thread(() -> {
                 AuthSonuc s = firebaseAuth.dogrulamaMailiGonder(idToken);
                 Platform.runLater(() -> {
+                    sonucBaslik[0] = s.basarili ? "Doğrulama Maili Gönderildi" : "Gönderilemedi";
+                    sonucMesaj[0] = s.basarili ? eposta + " adresine yeni doğrulama bağlantısı gönderildi." : s.mesaj;
                     modal.close();
-                    bilgiModal(sahip,
-                            s.basarili ? "Doğrulama Maili Gönderildi" : "Gönderilemedi",
-                            s.basarili ? eposta + " adresine yeni doğrulama bağlantısı gönderildi." : s.mesaj,
-                            cssYolu);
                 });
             }, "firebase-resend").start();
         });
@@ -248,10 +385,14 @@ public class PencereYardimcisi {
         alt.setPadding(new Insets(0, 22, 18, 22));
 
         kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 460, 245);
+        Scene sc = new Scene(kok, 460, 245, Color.web("#111A2E"));
         if (cssYolu != null) sc.getStylesheets().add(cssYolu);
         modal.setScene(sc);
         modal.showAndWait();
+
+        if (sonucMesaj[0] != null) {
+            bilgiModal(sahip, sonucBaslik[0], sonucMesaj[0], cssYolu);
+        }
     }
 
     public static int profilModal(Stage sahip, Grup grup, FirebaseAuthServisi firebaseAuth, String aktifAd, String cssYolu) {

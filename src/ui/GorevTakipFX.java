@@ -56,7 +56,7 @@ public class GorevTakipFX extends Application {
     private PasswordField pfGirisSifre;
 
     private final TextField txtArama = new TextField();
-    private final Label lblProfilAd = new Label("Dr. Ahmet Yılmaz");
+    private final Label lblProfilAd = new Label("Kullanıcı");
     private final Label lblProfilRol = new Label("Admin");
     private final HBox ustSagButonlar = new HBox(10);
     private Button btnUstUndo;
@@ -118,7 +118,7 @@ public class GorevTakipFX extends Application {
         panelKok = panelOlustur();
 
         anaKok.getChildren().addAll(girisEkrani, kayitEkrani, panelKok);
-        katmanGoster(girisEkrani);
+        katmanGoster(grup.getKullanicilar().length == 0 ? kayitEkrani : girisEkrani);
 
         Scene sahne = new Scene(anaKok, 1340, 820);
         if (cssYolu != null) sahne.getStylesheets().add(cssYolu);
@@ -218,9 +218,6 @@ public class GorevTakipFX extends Application {
         pfGirisSifre.setOnAction(e -> girisDenemesi.run());
         tfSifreAcik.setOnAction(e -> girisDenemesi.run());
 
-        Label lIpucu = new Label("Varsayılan hesap: admin@proje.edu.tr / 1234");
-        lIpucu.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11px;");
-
         Region dikeyAra = new Region();
         VBox.setVgrow(dikeyAra, Priority.ALWAYS);
 
@@ -235,7 +232,7 @@ public class GorevTakipFX extends Application {
         kart.getChildren().addAll(
                 parlakLogoOlustur(), lBaslik, lAlt,
                 mailKutusu, sifreKutusu, secenekler,
-                lHata, btnGiris, lIpucu, dikeyAra, alt
+                lHata, btnGiris, dikeyAra, alt
         );
         VBox.setMargin(mailKutusu, new Insets(8, 0, 0, 0));
         VBox.setMargin(btnGiris, new Insets(4, 0, 0, 0));

@@ -169,7 +169,6 @@ public class VeriDeposu {
 
     public synchronized void yukle(Grup grup) {
         if (!dosya.exists()) {
-            ornekVeriOlustur(grup);
             kaydet(grup);
             return;
         }
@@ -232,71 +231,6 @@ public class VeriDeposu {
             }
         } catch (Exception e) {
             System.out.println("Yukleme hatasi: " + e.getMessage());
-        } finally {
-            grup.setYuklemeModu(false);
-        }
-
-        if (grup.getKullanicilar().length == 0) {
-            grup.setYuklemeModu(true);
-            grup.kullaniciYukle("Dr. Ahmet Yılmaz", "admin@proje.edu.tr", "1234", "Admin");
-            grup.oturumAyarla("admin@proje.edu.tr", true);
-            grup.setYuklemeModu(false);
-            kaydet(grup);
-        }
-    }
-
-    private void ornekVeriOlustur(Grup grup) {
-        grup.setYuklemeModu(true);
-        try {
-            grup.kullaniciYukle("Dr. Ahmet Yılmaz", "admin@proje.edu.tr", "1234", "Admin");
-            grup.oturumAyarla("admin@proje.edu.tr", true);
-
-            Proje p1 = grup.projeEkle("AVL Ağacı Görselleştirme", "Grup A");
-            Proje p2 = grup.projeEkle("B-Tree İndeksleme", "Grup B");
-            Proje p3 = grup.projeEkle("Graph En Kısa Yol Analizi", "Grup C");
-            Proje p4 = grup.projeEkle("Huffman Ağacı Sıkıştırma", "Grup D");
-            Proje p5 = grup.projeEkle("Hash Tablosu Simülasyonu", "Grup E");
-            Proje p6 = grup.projeEkle("Trie Akıllı Metin Tamamlama", "Grup F");
-
-            GrupUyesi u1 = grup.uyeEkle("Elif Kaya", "Grup A");
-            GrupUyesi u2 = grup.uyeEkle("Can Demir", "Grup A");
-            GrupUyesi u3 = grup.uyeEkle("Murat Soylu", "Grup B");
-            GrupUyesi u4 = grup.uyeEkle("Selin Öztürk", "Grup C");
-            GrupUyesi u5 = grup.uyeEkle("Ahmet Ak", "Grup E");
-            GrupUyesi u6 = grup.uyeEkle("Zeynep Yılmaz", "Grup F");
-
-            LocalDate bugun = LocalDate.now();
-            grup.gorevEkle(p1, "AVL Dengeleme Algoritması", "Sol-sağ rotasyon adımlarının yazılması",
-                    u1, "Grup A", 2, bugun.plusDays(4), GorevDurumu.DEVAM_EDIYOR);
-            grup.gorevEkle(p1, "Düğüm Ekleme Animasyonu", "JavaFX canvas üzerinde geçişler",
-                    u2, "Grup A", 3, bugun.plusDays(6), GorevDurumu.YAPILACAK);
-            grup.gorevEkle(p1, "Ağaç Test Senaryoları", "Birim testlerin hazırlanması",
-                    u1, "Grup A", 4, bugun.minusDays(1), GorevDurumu.TAMAMLANDI);
-            grup.gorevEkle(p1, "Rapor ve Karmaşıklık Özeti", "O(log n) analiz tablosu",
-                    u2, "Grup A", 3, bugun.plusDays(2), GorevDurumu.TAMAMLANDI);
-
-            grup.gorevEkle(p2, "B-Tree Arama ve Ekleme", "Derece 3 düğüm bölme mantığı",
-                    u3, "Grup B", 3, bugun.plusDays(5), GorevDurumu.DEVAM_EDIYOR);
-            grup.gorevEkle(p2, "Veri Yapıları Raporu", "Karmaşıklık analizi bölümü",
-                    u3, "Grup B", 4, bugun.minusDays(2), GorevDurumu.TAMAMLANDI);
-
-            grup.gorevEkle(p3, "Dijkstra En Kısa Yol Testi", "Öncelik kuyruğu ile yol hesaplama",
-                    u4, "Grup C", 1, bugun.minusDays(2), GorevDurumu.DEVAM_EDIYOR);
-            grup.gorevEkle(p3, "Komşuluk Matrisi Okuyucu", "Dosyadan graf verisi yükleme",
-                    u4, "Grup C", 2, bugun.plusDays(3), GorevDurumu.YAPILACAK);
-
-            grup.gorevEkle(p4, "Frekans Tablosu Oluşturma", "Karakter sayımı ve Min-Heap kurulumu",
-                    u2, "Grup D", 2, bugun.minusDays(1), GorevDurumu.TAMAMLANDI);
-            grup.gorevEkle(p4, "Sıkıştırma Çıktı Modülü", "Bit bazlı kodlama testi",
-                    u2, "Grup D", 3, bugun.minusDays(1), GorevDurumu.TAMAMLANDI);
-
-            grup.gorevEkle(p5, "Çakışma Zinciri Testleri", "Separate chaining performans ölçümü",
-                    u5, "Grup E", 2, bugun.plusDays(4), GorevDurumu.DEVAM_EDIYOR);
-            grup.gorevEkle(p5, "Hash Fonksiyonu Raporu", "Modüler dağılım analizi",
-                    u5, "Grup E", 3, bugun.minusDays(1), GorevDurumu.TAMAMLANDI);
-
-            grup.gorevEkle(p6, "Trie Önek Ağacı", "Kelime ekleme ve önek arama",
-                    u6, "Grup F", 2, bugun.plusDays(7), GorevDurumu.YAPILACAK);
         } finally {
             grup.setYuklemeModu(false);
         }

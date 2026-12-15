@@ -37,7 +37,7 @@ Bir proje grubunun görevlerini sorumlu, öncelik ve teslim tarihiyle takip eden
 
 Projede hazır veritabanı kullanılmamıştır. Tüm kullanıcı hesapları, projeler, grup üyeleri, görevler ve geri alma kayıtları **`gorev_takip.ogt`** dosyasında saklanır. Program açıldığında bu dosyadaki veriler otomatik olarak 4 veri yapısına yüklenir; her kaydetme, güncelleme, silme ve geri alma işleminde dosya anlık olarak güncellenir.
 
-- Varsayılan giriş hesabı: `admin@proje.edu.tr` / `1234` (veya **Kayıt Ol** ekranından yeni hesap oluşturulabilir)
+- İlk açılışta sistem boş olarak başlar; **Hesap Oluştur** ekranından kendi hesabınızı oluşturup proje, üye ve görevlerinizi ekleyebilirsiniz.
 
 ---
 

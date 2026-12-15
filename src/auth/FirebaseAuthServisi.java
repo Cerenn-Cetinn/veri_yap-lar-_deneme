@@ -1,7 +1,6 @@
 package auth;
 
 import java.net.URI;
-import java.net.URLDecoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -162,47 +161,8 @@ public class FirebaseAuthServisi {
             return new AuthSonuc(false, false, hataMesajiCevir(yanit.govde), null, eposta, "");
         }
         return new AuthSonuc(true, false,
-                eposta + " adresine şifre sıfırlama maili gönderildi. Maildeki bağlantıyı açarak veya bağlantıyı aşağıdaki alana yapıştırarak kurallara uygun yeni şifrenizi belirleyebilirsiniz.",
+                eposta + " adresine şifre sıfırlama bağlantısı gönderildi. Mailinizdeki bağlantıya tıklayıp yeni şifrenizi belirledikten sonra doğrudan giriş yapabilirsiniz.",
                 null, eposta, "");
-    }
-
-    public AuthSonuc sifreSifirlamayiOnayla(String linkVeyaKod, String yeniSifre) {
-        if (!sifreGecerliMi(yeniSifre)) {
-            return new AuthSonuc(false, false,
-                    "Yeni şifre en az 6 karakter olmalı; en az 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir.",
-                    null, "", "");
-        }
-        String oobCode = oobKoduAyikla(linkVeyaKod);
-        if (oobCode.isEmpty()) {
-            return new AuthSonuc(false, false, "Geçerli bir sıfırlama bağlantısı veya kodu girin.", null, "", "");
-        }
-        String govde = "{\"oobCode\":\"" + jsonTemizle(oobCode)
-                + "\",\"newPassword\":\"" + jsonTemizle(yeniSifre) + "\"}";
-        HttpYanit yanit = post("resetPassword", govde);
-        if (!yanit.basarili) {
-            return new AuthSonuc(false, false, hataMesajiCevir(yanit.govde), null, "", "");
-        }
-        String eposta = jsonMetinOku(yanit.govde, "email");
-        return new AuthSonuc(true, false,
-                "Şifreniz başarıyla güncellendi. Artık yeni şifrenizle giriş yapabilirsiniz.",
-                null, eposta, "");
-    }
-
-    public static String oobKoduAyikla(String giris) {
-        if (giris == null) return "";
-        String temiz = giris.trim();
-        int idx = temiz.indexOf("oobCode=");
-        if (idx >= 0) {
-            int bas = idx + "oobCode=".length();
-            int son = temiz.indexOf('&', bas);
-            String parca = (son >= 0) ? temiz.substring(bas, son) : temiz.substring(bas);
-            try {
-                return URLDecoder.decode(parca, StandardCharsets.UTF_8).trim();
-            } catch (Exception e) {
-                return parca.trim();
-            }
-        }
-        return temiz;
     }
 
     public boolean adSoyadGuncelle(String idToken, String yeniAdSoyad) {

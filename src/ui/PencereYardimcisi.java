@@ -2,16 +2,21 @@ package ui;
 
 import auth.FirebaseAuthServisi;
 import auth.FirebaseAuthServisi.AuthSonuc;
+import javafx.animation.FadeTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.stage.Modality;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import javafx.util.StringConverter;
 import model.Gorev;
 import model.GorevDurumu;
@@ -26,34 +31,184 @@ import java.time.format.DateTimeFormatter;
 public class PencereYardimcisi {
 
     private static final DateTimeFormatter TARIH_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static int overlaySayac = 0;
+
+    private static class OverlayKontrol {
+        final Object anahtar;
+        final StackPane kok;
+        final StackPane arkaPlan;
+        boolean kapandi = false;
+
+        OverlayKontrol(Object anahtar, StackPane kok, StackPane arkaPlan) {
+            this.anahtar = anahtar;
+            this.kok = kok;
+            this.arkaPlan = arkaPlan;
+        }
+
+        void kapat() {
+            if (kapandi) return;
+            kapandi = true;
+            kok.getChildren().remove(arkaPlan);
+            if (Platform.isNestedLoopRunning()) {
+                Platform.exitNestedEventLoop(anahtar, null);
+            }
+        }
+    }
+
+    private static OverlayKontrol overlayOlustur(Stage sahip, VBox kart, double maxW) {
+        StackPane kok = (StackPane) sahip.getScene().getRoot();
+        kart.getStyleClass().add("overlay-card");
+        kart.setMaxWidth(maxW);
+        kart.setMaxHeight(Region.USE_PREF_SIZE);
+
+        StackPane arkaPlan = new StackPane(kart);
+        arkaPlan.getStyleClass().add("overlay-backdrop");
+        arkaPlan.setAlignment(Pos.CENTER);
+        arkaPlan.setPadding(new Insets(24));
+
+        Object anahtar = "overlay-" + (++overlaySayac);
+        OverlayKontrol kontrol = new OverlayKontrol(anahtar, kok, arkaPlan);
+
+        arkaPlan.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                e.consume();
+                kontrol.kapat();
+            }
+        });
+
+        kok.getChildren().add(arkaPlan);
+        arkaPlan.setOpacity(0);
+        FadeTransition ft = new FadeTransition(Duration.millis(130), arkaPlan);
+        ft.setFromValue(0);
+        ft.setToValue(1);
+        ft.play();
+        return kontrol;
+    }
+
+    private static void overlayBekle(OverlayKontrol kontrol) {
+        if (!kontrol.kapandi) {
+            Platform.enterNestedEventLoop(kontrol.anahtar);
+        }
+    }
+
+    private static StackPane durumRozeti(String ikonYolu, String ikonRenk, String arkaRenk, String kenarRenk) {
+        SVGPath svg = SimgeYardimcisi.ikon(ikonYolu, ikonRenk, 1.05);
+        StackPane daire = new StackPane(svg);
+        daire.setMinSize(54, 54);
+        daire.setPrefSize(54, 54);
+        daire.setMaxSize(54, 54);
+        daire.setStyle("-fx-background-color: " + arkaRenk + ";"
+                + "-fx-border-color: " + kenarRenk + ";"
+                + "-fx-border-width: 1.4;"
+                + "-fx-background-radius: 28;"
+                + "-fx-border-radius: 28;");
+        return daire;
+    }
 
     public static void bilgiModal(Stage sahip, String baslik, String mesaj, String cssYolu) {
-        Stage modal = modalHazirla(sahip, baslik, 420, 210);
+        String kucuk = (baslik != null ? baslik.toLowerCase() : "");
+        String ikon = SimgeYardimcisi.ONAY;
+        String ikonRenk = "#34D399";
+        String arka = "#0F3128";
+        String kenar = "#1D5E4C";
 
-        VBox kok = new VBox(0);
-        kok.getStyleClass().add("modal-root");
+        if (kucuk.contains("mail") || kucuk.contains("e-posta") || kucuk.contains("doğrulama")) {
+            ikon = SimgeYardimcisi.ZARF;
+            ikonRenk = "#22D3EE";
+            arka = "#0E2A3D";
+            kenar = "#1D5678";
+        } else if (kucuk.contains("eksik") || kucuk.contains("geçersiz") || kucuk.contains("hata")
+                || kucuk.contains("kaldırılamadı") || kucuk.contains("seçim") || kucuk.contains("gerekli")
+                || kucuk.contains("yok") || kucuk.contains("gönderilemedi")) {
+            ikon = SimgeYardimcisi.UYARI;
+            ikonRenk = "#F87171";
+            arka = "#331922";
+            kenar = "#6B2638";
+        }
 
-        HBox header = headerOlustur(baslik, "", modal);
+        VBox kart = new VBox(14);
+        kart.setAlignment(Pos.CENTER);
+        kart.setPadding(new Insets(26, 28, 24, 28));
+
+        OverlayKontrol kontrol = overlayOlustur(sahip, kart, 430);
+
+        Button btnX = new Button("✕");
+        btnX.getStyleClass().add("overlay-close-btn");
+        btnX.setOnAction(e -> kontrol.kapat());
+        HBox ustSatir = new HBox(btnX);
+        ustSatir.setAlignment(Pos.CENTER_RIGHT);
+        ustSatir.setPadding(new Insets(-12, -12, -8, 0));
+
+        StackPane rozet = durumRozeti(ikon, ikonRenk, arka, kenar);
+
+        Label lBaslik = new Label(baslik);
+        lBaslik.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 18px; -fx-font-weight: bold;");
+        lBaslik.setWrapText(true);
+        lBaslik.setAlignment(Pos.CENTER);
 
         Label lMesaj = new Label(mesaj);
         lMesaj.setWrapText(true);
-        lMesaj.setStyle("-fx-text-fill: #CBD5E1; -fx-font-size: 13px;");
-        VBox orta = new VBox(lMesaj);
-        orta.setPadding(new Insets(18, 22, 16, 22));
-        VBox.setVgrow(orta, Priority.ALWAYS);
+        lMesaj.setStyle("-fx-text-fill: #CBD5E1; -fx-font-size: 13px; -fx-text-alignment: center;");
+        lMesaj.setAlignment(Pos.CENTER);
 
         Button btnTamam = new Button("Tamam");
-        btnTamam.getStyleClass().add("btn-blue");
-        btnTamam.setOnAction(e -> modal.close());
-        HBox alt = new HBox(btnTamam);
-        alt.setAlignment(Pos.CENTER_RIGHT);
-        alt.setPadding(new Insets(0, 22, 18, 22));
+        btnTamam.getStyleClass().add("btn-auth-gradient");
+        btnTamam.setMaxWidth(Double.MAX_VALUE);
+        btnTamam.setOnAction(e -> kontrol.kapat());
 
-        kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 440, 225, Color.web("#111A2E"));
-        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
-        modal.setScene(sc);
-        modal.showAndWait();
+        kart.getChildren().addAll(ustSatir, rozet, lBaslik, lMesaj, btnTamam);
+        VBox.setMargin(btnTamam, new Insets(8, 0, 0, 0));
+
+        overlayBekle(kontrol);
+    }
+
+    public static boolean onayModal(Stage sahip, String baslik, String mesaj, String onayMetni, String cssYolu) {
+        final boolean[] onay = {false};
+
+        VBox kart = new VBox(14);
+        kart.setAlignment(Pos.CENTER);
+        kart.setPadding(new Insets(26, 28, 24, 28));
+
+        OverlayKontrol kontrol = overlayOlustur(sahip, kart, 440);
+
+        Button btnX = new Button("✕");
+        btnX.getStyleClass().add("overlay-close-btn");
+        btnX.setOnAction(e -> kontrol.kapat());
+        HBox ustSatir = new HBox(btnX);
+        ustSatir.setAlignment(Pos.CENTER_RIGHT);
+        ustSatir.setPadding(new Insets(-12, -12, -8, 0));
+
+        StackPane rozet = durumRozeti(SimgeYardimcisi.COP, "#F87171", "#331922", "#6B2638");
+
+        Label lBaslik = new Label(baslik);
+        lBaslik.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 18px; -fx-font-weight: bold;");
+
+        Label lMesaj = new Label(mesaj);
+        lMesaj.setWrapText(true);
+        lMesaj.setStyle("-fx-text-fill: #CBD5E1; -fx-font-size: 13px; -fx-text-alignment: center;");
+
+        Button btnIptal = new Button("İptal");
+        btnIptal.getStyleClass().add("btn-dark");
+        btnIptal.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(btnIptal, Priority.ALWAYS);
+        btnIptal.setOnAction(e -> kontrol.kapat());
+
+        Button btnOnay = new Button(onayMetni);
+        btnOnay.getStyleClass().add("btn-danger-dark");
+        btnOnay.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(btnOnay, Priority.ALWAYS);
+        btnOnay.setOnAction(e -> {
+            onay[0] = true;
+            kontrol.kapat();
+        });
+
+        HBox alt = new HBox(10, btnIptal, btnOnay);
+        alt.setAlignment(Pos.CENTER);
+        VBox.setMargin(alt, new Insets(8, 0, 0, 0));
+
+        kart.getChildren().addAll(ustSatir, rozet, lBaslik, lMesaj, alt);
+        overlayBekle(kontrol);
+        return onay[0];
     }
 
     public static VBox sifreKuralKutusuOlustur(TextField sifreAlani, TextField tekrarAlani) {
@@ -84,7 +239,7 @@ public class PencereYardimcisi {
 
         VBox kutu = new VBox(3);
         kutu.setAlignment(Pos.CENTER_LEFT);
-        kutu.setStyle("-fx-background-color: #0D182C; -fx-border-color: #1F3252; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 12 8 12;");
+        kutu.setStyle("-fx-background-color: #0B1528; -fx-border-color: #1F3252; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 8 12 8 12;");
         kutu.getChildren().addAll(lUzunluk, lBuyuk, lKucuk, lRakam);
         if (lEslesme != null) {
             kutu.getChildren().add(lEslesme);
@@ -102,53 +257,12 @@ public class PencereYardimcisi {
         }
     }
 
-    public static boolean onayModal(Stage sahip, String baslik, String mesaj, String onayMetni, String cssYolu) {
-        final boolean[] onay = {false};
-        Stage modal = modalHazirla(sahip, baslik, 440, 220);
-
-        VBox kok = new VBox(0);
-        kok.getStyleClass().add("modal-root");
-
-        HBox header = headerOlustur(baslik, "", modal);
-
-        Label lMesaj = new Label(mesaj);
-        lMesaj.setWrapText(true);
-        lMesaj.setStyle("-fx-text-fill: #CBD5E1; -fx-font-size: 13px;");
-        VBox orta = new VBox(lMesaj);
-        orta.setPadding(new Insets(18, 22, 16, 22));
-        VBox.setVgrow(orta, Priority.ALWAYS);
-
-        Button btnIptal = new Button("İptal");
-        btnIptal.getStyleClass().add("btn-dark");
-        btnIptal.setOnAction(e -> modal.close());
-
-        Button btnOnay = new Button(onayMetni);
-        btnOnay.getStyleClass().add("btn-danger-dark");
-        btnOnay.setOnAction(e -> {
-            onay[0] = true;
-            modal.close();
-        });
-
-        HBox alt = new HBox(10, btnIptal, btnOnay);
-        alt.setAlignment(Pos.CENTER_RIGHT);
-        alt.setPadding(new Insets(0, 22, 18, 22));
-
-        kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 440, 220);
-        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
-        modal.setScene(sc);
-        modal.showAndWait();
-        return onay[0];
-    }
-
     public static String tekSatirSor(Stage sahip, String baslik, String altYazi, String etiket, String varsayilan, String cssYolu) {
         final String[] sonuc = {null};
-        Stage modal = modalHazirla(sahip, baslik, 420, 235);
+        VBox kart = new VBox(0);
+        OverlayKontrol kontrol = overlayOlustur(sahip, kart, 430);
 
-        VBox kok = new VBox(0);
-        kok.getStyleClass().add("modal-root");
-
-        HBox header = headerOlustur(baslik, altYazi, modal);
+        HBox header = headerOlustur(baslik, altYazi, kontrol);
 
         Label lEtiket = new Label(etiket);
         lEtiket.getStyleClass().add("field-label");
@@ -159,7 +273,7 @@ public class PencereYardimcisi {
 
         Button btnIptal = new Button("İptal");
         btnIptal.getStyleClass().add("btn-dark");
-        btnIptal.setOnAction(e -> modal.close());
+        btnIptal.setOnAction(e -> kontrol.kapat());
 
         Button btnKaydet = new Button("Kaydet");
         btnKaydet.getStyleClass().add("btn-blue");
@@ -167,7 +281,7 @@ public class PencereYardimcisi {
             String d = tf.getText().trim();
             if (!d.isEmpty()) {
                 sonuc[0] = d;
-                modal.close();
+                kontrol.kapat();
             }
         });
         tf.setOnAction(e -> btnKaydet.fire());
@@ -176,11 +290,8 @@ public class PencereYardimcisi {
         alt.setAlignment(Pos.CENTER_RIGHT);
         alt.setPadding(new Insets(4, 22, 18, 22));
 
-        kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 420, 235);
-        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
-        modal.setScene(sc);
-        modal.showAndWait();
+        kart.getChildren().addAll(header, orta, alt);
+        overlayBekle(kontrol);
         return sonuc[0];
     }
 
@@ -188,24 +299,28 @@ public class PencereYardimcisi {
         final String[] sonucBaslik = {null};
         final String[] sonucMesaj = {null};
 
-        Stage modal = modalHazirla(sahip, "Şifre Sıfırlama", 500, 560);
+        VBox kart = new VBox(0);
+        OverlayKontrol kontrol = overlayOlustur(sahip, kart, 510);
 
-        VBox kok = new VBox(0);
-        kok.getStyleClass().add("modal-root");
-        HBox header = headerOlustur("Şifremi Unuttum", "1) Mailinize sıfırlama bağlantısı gönderin, 2) Kurallara uygun yeni şifrenizi belirleyin.", modal);
+        HBox header = headerOlustur("Şifremi Unuttum", "1) Mailinize sıfırlama bağlantısı gönderin, 2) Kurallara uygun yeni şifrenizi belirleyin.", kontrol);
 
         Label lAdim1 = new Label("1. Adım — Sıfırlama Maili Gönder");
         lAdim1.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12.5px; -fx-font-weight: bold;");
 
         TextField tfMail = new TextField(varsayilanEposta != null ? varsayilanEposta : "");
         tfMail.setPromptText("Kayıtlı e-posta adresiniz...");
-        tfMail.getStyleClass().add("dark-input");
+        tfMail.getStyleClass().add("auth-input");
         HBox.setHgrow(tfMail, Priority.ALWAYS);
+        HBox mailGirisKutusu = new HBox(8, SimgeYardimcisi.ikon(SimgeYardimcisi.ZARF, "#7B8FA8", 0.78), tfMail);
+        mailGirisKutusu.getStyleClass().add("auth-input-box");
+        mailGirisKutusu.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(mailGirisKutusu, Priority.ALWAYS);
 
         Button btnMailGonder = new Button("Mail Gönder");
-        btnMailGonder.getStyleClass().add("btn-blue");
+        btnMailGonder.getStyleClass().add("btn-auth-gradient");
+        btnMailGonder.setStyle("-fx-padding: 9 16 9 16; -fx-font-size: 12.5px;");
 
-        HBox mailSatir = new HBox(8, tfMail, btnMailGonder);
+        HBox mailSatir = new HBox(8, mailGirisKutusu, btnMailGonder);
         mailSatir.setAlignment(Pos.CENTER_LEFT);
 
         Label lMailDurum = new Label();
@@ -216,10 +331,7 @@ public class PencereYardimcisi {
         btnMailGonder.setOnAction(e -> {
             String mail = tfMail.getText().trim();
             if (mail.isEmpty() || !mail.contains("@")) {
-                lMailDurum.setStyle("-fx-text-fill: #F87171; -fx-font-size: 12px;");
-                lMailDurum.setText("Lütfen geçerli bir e-posta adresi girin.");
-                lMailDurum.setVisible(true);
-                lMailDurum.setManaged(true);
+                bannerAyarla(lMailDurum, false, "Lütfen geçerli bir e-posta adresi girin.");
                 return;
             }
             btnMailGonder.setDisable(true);
@@ -232,18 +344,13 @@ public class PencereYardimcisi {
                 Platform.runLater(() -> {
                     btnMailGonder.setDisable(false);
                     btnMailGonder.setText("Mail Gönder");
-                    lMailDurum.setStyle(sonuc.basarili
-                            ? "-fx-text-fill: #34D399; -fx-font-size: 12px;"
-                            : "-fx-text-fill: #F87171; -fx-font-size: 12px;");
-                    lMailDurum.setText(sonuc.mesaj);
-                    lMailDurum.setVisible(true);
-                    lMailDurum.setManaged(true);
+                    bannerAyarla(lMailDurum, sonuc.basarili, sonuc.mesaj);
                 });
             }, "firebase-reset-mail").start();
         });
 
         Separator ayirici = new Separator();
-        ayirici.setStyle("-fx-opacity: 0.25;");
+        ayirici.setStyle("-fx-opacity: 0.2;");
 
         Label lAdim2 = new Label("2. Adım — Maildeki Bağlantı/Kod ile Yeni Şifre Belirle");
         lAdim2.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12.5px; -fx-font-weight: bold;");
@@ -257,7 +364,7 @@ public class PencereYardimcisi {
         Label lYeni = new Label("Yeni Şifre");
         lYeni.getStyleClass().add("field-label");
         PasswordField pfYeni = new PasswordField();
-        pfYeni.setPromptText("Örn: Proje2026");
+        pfYeni.setPromptText("En az 6 karakter, büyük/küçük harf ve rakam");
         pfYeni.getStyleClass().add("dark-input");
 
         Label lTekrar = new Label("Yeni Şifre (Tekrar)");
@@ -270,7 +377,6 @@ public class PencereYardimcisi {
 
         Label lOnayHata = new Label();
         lOnayHata.setWrapText(true);
-        lOnayHata.setStyle("-fx-text-fill: #F87171; -fx-font-size: 12px;");
         lOnayHata.setVisible(false);
         lOnayHata.setManaged(false);
 
@@ -279,30 +385,25 @@ public class PencereYardimcisi {
 
         Button btnKapat = new Button("Kapat");
         btnKapat.getStyleClass().add("btn-dark");
-        btnKapat.setOnAction(e -> modal.close());
+        btnKapat.setOnAction(e -> kontrol.kapat());
 
         Button btnSifreKaydet = new Button("Yeni Şifreyi Kaydet");
-        btnSifreKaydet.getStyleClass().add("btn-blue");
+        btnSifreKaydet.getStyleClass().add("btn-auth-gradient");
+        btnSifreKaydet.setStyle("-fx-padding: 8 18 8 18; -fx-font-size: 12.5px;");
         btnSifreKaydet.setOnAction(e -> {
             String kod = tfKod.getText().trim();
             String s1 = pfYeni.getText();
             String s2 = pfTekrar.getText();
             if (kod.isEmpty()) {
-                lOnayHata.setText("Önce 1. adımdan gelen maildeki bağlantıyı (veya kodu) yapıştırın.");
-                lOnayHata.setVisible(true);
-                lOnayHata.setManaged(true);
+                bannerAyarla(lOnayHata, false, "Önce 1. adımdan gelen maildeki bağlantıyı (veya kodu) yapıştırın.");
                 return;
             }
             if (!FirebaseAuthServisi.sifreGecerliMi(s1)) {
-                lOnayHata.setText("Şifre tüm kuralları sağlamalıdır (en az 6 karakter, 1 büyük harf, 1 küçük harf, 1 rakam).");
-                lOnayHata.setVisible(true);
-                lOnayHata.setManaged(true);
+                bannerAyarla(lOnayHata, false, "Şifre tüm kuralları sağlamalıdır (en az 6 karakter, 1 büyük harf, 1 küçük harf, 1 rakam).");
                 return;
             }
             if (!s1.equals(s2)) {
-                lOnayHata.setText("Yeni şifreler eşleşmiyor.");
-                lOnayHata.setVisible(true);
-                lOnayHata.setManaged(true);
+                bannerAyarla(lOnayHata, false, "Yeni şifreler eşleşmiyor.");
                 return;
             }
             btnSifreKaydet.setDisable(true);
@@ -316,13 +417,11 @@ public class PencereYardimcisi {
                     btnSifreKaydet.setDisable(false);
                     btnSifreKaydet.setText("Yeni Şifreyi Kaydet");
                     if (!sonuc.basarili) {
-                        lOnayHata.setText(sonuc.mesaj);
-                        lOnayHata.setVisible(true);
-                        lOnayHata.setManaged(true);
+                        bannerAyarla(lOnayHata, false, sonuc.mesaj);
                     } else {
                         sonucBaslik[0] = "Şifre Güncellendi";
                         sonucMesaj[0] = sonuc.mesaj;
-                        modal.close();
+                        kontrol.kapat();
                     }
                 });
             }, "firebase-reset-confirm").start();
@@ -332,15 +431,25 @@ public class PencereYardimcisi {
         alt.setAlignment(Pos.CENTER_RIGHT);
         alt.setPadding(new Insets(4, 22, 18, 22));
 
-        kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 500, 580, Color.web("#111A2E"));
-        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
-        modal.setScene(sc);
-        modal.showAndWait();
+        kart.getChildren().addAll(header, orta, alt);
+        overlayBekle(kontrol);
 
         if (sonucMesaj[0] != null) {
             bilgiModal(sahip, sonucBaslik[0], sonucMesaj[0], cssYolu);
         }
+    }
+
+    private static void bannerAyarla(Label lbl, boolean basarili, String metin) {
+        lbl.setText(metin);
+        if (basarili) {
+            lbl.setStyle("-fx-background-color: #0E2F28; -fx-border-color: #1D6452; -fx-border-radius: 8;"
+                    + "-fx-background-radius: 8; -fx-padding: 8 11 8 11; -fx-text-fill: #34D399; -fx-font-size: 12px;");
+        } else {
+            lbl.setStyle("-fx-background-color: #301720; -fx-border-color: #6B2638; -fx-border-radius: 8;"
+                    + "-fx-background-radius: 8; -fx-padding: 8 11 8 11; -fx-text-fill: #F87171; -fx-font-size: 12px;");
+        }
+        lbl.setVisible(true);
+        lbl.setManaged(true);
     }
 
     public static void dogrulamaBekleniyorModal(Stage sahip, FirebaseAuthServisi firebaseAuth,
@@ -348,18 +457,29 @@ public class PencereYardimcisi {
         final String[] sonucBaslik = {null};
         final String[] sonucMesaj = {null};
 
-        Stage modal = modalHazirla(sahip, "E-posta Doğrulaması Gerekli", 460, 245);
+        VBox kart = new VBox(14);
+        kart.setAlignment(Pos.CENTER);
+        kart.setPadding(new Insets(26, 28, 24, 28));
+        OverlayKontrol kontrol = overlayOlustur(sahip, kart, 460);
 
-        VBox kok = new VBox(0);
-        kok.getStyleClass().add("modal-root");
-        HBox header = headerOlustur("E-posta Doğrulanmadı", eposta, modal);
+        Button btnX = new Button("✕");
+        btnX.getStyleClass().add("overlay-close-btn");
+        btnX.setOnAction(e -> kontrol.kapat());
+        HBox ustSatir = new HBox(btnX);
+        ustSatir.setAlignment(Pos.CENTER_RIGHT);
+        ustSatir.setPadding(new Insets(-12, -12, -8, 0));
+
+        StackPane rozet = durumRozeti(SimgeYardimcisi.ZARF, "#22D3EE", "#0E2A3D", "#1D5678");
+
+        Label lBaslik = new Label("E-posta Doğrulaması Gerekli");
+        lBaslik.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 18px; -fx-font-weight: bold;");
+
+        Label lMail = new Label(eposta);
+        lMail.getStyleClass().addAll("badge", "badge-normal");
 
         Label lMesaj = new Label(mesaj);
         lMesaj.setWrapText(true);
-        lMesaj.setStyle("-fx-text-fill: #CBD5E1; -fx-font-size: 13px;");
-        VBox orta = new VBox(lMesaj);
-        orta.setPadding(new Insets(16, 22, 14, 22));
-        VBox.setVgrow(orta, Priority.ALWAYS);
+        lMesaj.setStyle("-fx-text-fill: #CBD5E1; -fx-font-size: 13px; -fx-text-alignment: center;");
 
         Button btnTekrar = new Button("Doğrulama Mailini Tekrar Gönder");
         btnTekrar.getStyleClass().add("btn-dark");
@@ -371,24 +491,22 @@ public class PencereYardimcisi {
                 Platform.runLater(() -> {
                     sonucBaslik[0] = s.basarili ? "Doğrulama Maili Gönderildi" : "Gönderilemedi";
                     sonucMesaj[0] = s.basarili ? eposta + " adresine yeni doğrulama bağlantısı gönderildi." : s.mesaj;
-                    modal.close();
+                    kontrol.kapat();
                 });
             }, "firebase-resend").start();
         });
 
         Button btnTamam = new Button("Tamam");
-        btnTamam.getStyleClass().add("btn-blue");
-        btnTamam.setOnAction(e -> modal.close());
+        btnTamam.getStyleClass().add("btn-auth-gradient");
+        btnTamam.setStyle("-fx-padding: 8 22 8 22; -fx-font-size: 12.5px;");
+        btnTamam.setOnAction(e -> kontrol.kapat());
 
         HBox alt = new HBox(10, btnTekrar, btnTamam);
-        alt.setAlignment(Pos.CENTER_RIGHT);
-        alt.setPadding(new Insets(0, 22, 18, 22));
+        alt.setAlignment(Pos.CENTER);
+        VBox.setMargin(alt, new Insets(8, 0, 0, 0));
 
-        kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 460, 245, Color.web("#111A2E"));
-        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
-        modal.setScene(sc);
-        modal.showAndWait();
+        kart.getChildren().addAll(ustSatir, rozet, lBaslik, lMail, lMesaj, alt);
+        overlayBekle(kontrol);
 
         if (sonucMesaj[0] != null) {
             bilgiModal(sahip, sonucBaslik[0], sonucMesaj[0], cssYolu);
@@ -396,18 +514,16 @@ public class PencereYardimcisi {
     }
 
     public static int profilModal(Stage sahip, Grup grup, FirebaseAuthServisi firebaseAuth, String aktifAd, String cssYolu) {
-        // 0: iptal, 1: ad guncellendi, 2: cikis yap
         final int[] sonuc = {0};
         Kullanici k = grup.getAktifKullanici();
 
-        Stage modal = modalHazirla(sahip, "Kullanıcı Profili", 430, 275);
-        VBox kok = new VBox(0);
-        kok.getStyleClass().add("modal-root");
+        VBox kart = new VBox(0);
+        OverlayKontrol kontrol = overlayOlustur(sahip, kart, 440);
 
         String altYazi = (k != null && !k.getEposta().isEmpty())
                 ? k.getEposta() + " • " + k.getRol()
                 : "Üst panel kullanıcı ayarları";
-        HBox header = headerOlustur("Kullanıcı Profili", altYazi, modal);
+        HBox header = headerOlustur("Kullanıcı Profili", altYazi, kontrol);
 
         Label lAd = new Label("Ad Soyad");
         lAd.getStyleClass().add("field-label");
@@ -421,7 +537,7 @@ public class PencereYardimcisi {
         btnCikis.getStyleClass().add("btn-danger-dark");
         btnCikis.setOnAction(e -> {
             sonuc[0] = 2;
-            modal.close();
+            kontrol.kapat();
         });
 
         Region bos = new Region();
@@ -429,7 +545,7 @@ public class PencereYardimcisi {
 
         Button btnIptal = new Button("İptal");
         btnIptal.getStyleClass().add("btn-dark");
-        btnIptal.setOnAction(e -> modal.close());
+        btnIptal.setOnAction(e -> kontrol.kapat());
 
         Button btnKaydet = new Button("Kaydet");
         btnKaydet.getStyleClass().add("btn-blue");
@@ -445,7 +561,7 @@ public class PencereYardimcisi {
                     }
                 }
                 sonuc[0] = 1;
-                modal.close();
+                kontrol.kapat();
             }
         });
 
@@ -453,22 +569,17 @@ public class PencereYardimcisi {
         alt.setAlignment(Pos.CENTER_LEFT);
         alt.setPadding(new Insets(4, 22, 18, 22));
 
-        kok.getChildren().addAll(header, orta, alt);
-        Scene sc = new Scene(kok, 430, 260);
-        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
-        modal.setScene(sc);
-        modal.showAndWait();
+        kart.getChildren().addAll(header, orta, alt);
+        overlayBekle(kontrol);
         return sonuc[0];
     }
 
     public static boolean yeniProjeModal(Stage sahip, Grup grup, String cssYolu) {
         final boolean[] eklendi = {false};
-        Stage modal = modalHazirla(sahip, "Yeni Proje Oluştur", 460, 360);
+        VBox kart = new VBox(0);
+        OverlayKontrol kontrol = overlayOlustur(sahip, kart, 470);
 
-        VBox kok = new VBox(0);
-        kok.getStyleClass().add("modal-root");
-
-        HBox header = headerOlustur("Yeni Proje Oluştur", "Proje adı, grup ve başlangıç sorumlusunu belirleyin.", modal);
+        HBox header = headerOlustur("Yeni Proje Oluştur", "Proje adı, grup ve başlangıç sorumlusunu belirleyin.", kontrol);
 
         Label lAd = new Label("Proje Adı");
         lAd.getStyleClass().add("field-label");
@@ -495,14 +606,14 @@ public class PencereYardimcisi {
 
         Button btnIptal = new Button("İptal");
         btnIptal.getStyleClass().add("btn-dark");
-        btnIptal.setOnAction(e -> modal.close());
+        btnIptal.setOnAction(e -> kontrol.kapat());
 
         Button btnOlustur = new Button("Proje Oluştur");
         btnOlustur.getStyleClass().add("btn-blue");
         btnOlustur.setOnAction(e -> {
             String ad = tfAd.getText().trim();
             if (ad.isEmpty()) {
-                bilgiModal(modal, "Eksik Bilgi", "Proje adı boş bırakılamaz.", cssYolu);
+                bilgiModal(sahip, "Eksik Bilgi", "Proje adı boş bırakılamaz.", cssYolu);
                 return;
             }
             String gAd = cbGrup.getEditor().getText().trim();
@@ -513,18 +624,15 @@ public class PencereYardimcisi {
                 grup.uyeEkle(uyeAd, gAd);
             }
             eklendi[0] = true;
-            modal.close();
+            kontrol.kapat();
         });
 
         HBox footer = new HBox(10, btnIptal, btnOlustur);
         footer.setAlignment(Pos.CENTER_RIGHT);
         footer.setPadding(new Insets(4, 22, 18, 22));
 
-        kok.getChildren().addAll(header, form, footer);
-        Scene sc = new Scene(kok, 460, 360);
-        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
-        modal.setScene(sc);
-        modal.showAndWait();
+        kart.getChildren().addAll(header, form, footer);
+        overlayBekle(kontrol);
         return eklendi[0];
     }
 
@@ -549,12 +657,10 @@ public class PencereYardimcisi {
                 ? duzenlenen.getFormatliKod() + " numaralı görevin kriterlerini, grubunu ve üyelerini güncelleyin."
                 : "Proje, sorumlu, öncelik ve teslim tarihini belirleyerek yeni görev kaydı oluşturun.";
 
-        Stage modal = modalHazirla(sahip, baslik, 575, duzenlemeModu ? 595 : 655);
+        VBox kart = new VBox(0);
+        OverlayKontrol kontrol = overlayOlustur(sahip, kart, 590);
 
-        VBox kok = new VBox(0);
-        kok.getStyleClass().add("modal-root");
-
-        HBox header = headerOlustur(baslik, altBaslik, modal);
+        HBox header = headerOlustur(baslik, altBaslik, kontrol);
 
         VBox form = new VBox(12);
         form.setPadding(new Insets(16, 22, 14, 22));
@@ -667,7 +773,7 @@ public class PencereYardimcisi {
                 xBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: #94A3B8; -fx-padding: 0 0 0 4; -fx-cursor: hand;");
                 xBtn.setOnAction(ev -> {
                     if (!grup.uyeSil(u.getUyeNo())) {
-                        bilgiModal(modal, "Üye Kaldırılamadı", "Üzerinde atanmış görev bulunan ekip üyesi silinemez.", cssYolu);
+                        bilgiModal(sahip, "Üye Kaldırılamadı", "Üzerinde atanmış görev bulunan ekip üyesi silinemez.", cssYolu);
                     } else {
                         GrupUyesi onceki = cbSorumlu.getValue();
                         cbSorumlu.setItems(FXCollections.observableArrayList(grup.getUyeler()));
@@ -687,7 +793,7 @@ public class PencereYardimcisi {
             Button btnUyeEkle = new Button("+ Üye Ekle");
             btnUyeEkle.getStyleClass().add("btn-dashed");
             btnUyeEkle.setOnAction(ev -> {
-                String yeniAd = tekSatirSor(modal, "Yeni Grup Üyesi", gHedef + " grubuna yeni üye ekleyin.", "Ad Soyad", "", cssYolu);
+                String yeniAd = tekSatirSor(sahip, "Yeni Grup Üyesi", gHedef + " grubuna yeni üye ekleyin.", "Ad Soyad", "", cssYolu);
                 if (yeniAd != null) {
                     GrupUyesi yeni = grup.uyeEkle(yeniAd, gHedef);
                     cbSorumlu.setItems(FXCollections.observableArrayList(grup.getUyeler()));
@@ -728,18 +834,18 @@ public class PencereYardimcisi {
 
         Button btnIptal = new Button("İptal");
         btnIptal.getStyleClass().add("btn-dark");
-        btnIptal.setOnAction(e -> modal.close());
+        btnIptal.setOnAction(e -> kontrol.kapat());
 
         Button btnKaydet = new Button(duzenlemeModu ? "Değişiklikleri Kaydet" : "Yeni Görev Kaydet");
         btnKaydet.getStyleClass().add("btn-blue");
         btnKaydet.setOnAction(e -> {
             String ad = tfAd.getText().trim();
             if (ad.isEmpty()) {
-                bilgiModal(modal, "Eksik Bilgi", "Görev adı boş bırakılamaz.", cssYolu);
+                bilgiModal(sahip, "Eksik Bilgi", "Görev adı boş bırakılamaz.", cssYolu);
                 return;
             }
             if (cbSorumlu.getValue() == null) {
-                bilgiModal(modal, "Eksik Bilgi", "Lütfen + Üye Ekle ile bir ekip üyesi/sorumlu ekleyin.", cssYolu);
+                bilgiModal(sahip, "Eksik Bilgi", "Lütfen + Üye Ekle ile bir ekip üyesi/sorumlu ekleyin.", cssYolu);
                 return;
             }
             LocalDate secilenTarih = dpTarih.getValue();
@@ -753,13 +859,13 @@ public class PencereYardimcisi {
                         secilenTarih = LocalDate.parse(tarihMetin);
                         dpTarih.setValue(secilenTarih);
                     } catch (Exception ex2) {
-                        bilgiModal(modal, "Geçersiz Tarih", "Teslim tarihini GG.AA.YYYY biçiminde girin (ör. 18.12.2026).", cssYolu);
+                        bilgiModal(sahip, "Geçersiz Tarih", "Teslim tarihini GG.AA.YYYY biçiminde girin (ör. 18.12.2026).", cssYolu);
                         return;
                     }
                 }
             }
             if (secilenTarih == null) {
-                bilgiModal(modal, "Eksik Bilgi", "Lütfen geçerli bir teslim tarihi seçin.", cssYolu);
+                bilgiModal(sahip, "Eksik Bilgi", "Lütfen geçerli bir teslim tarihi seçin.", cssYolu);
                 return;
             }
             String grupAdi = cbGrup.getEditor().getText().trim();
@@ -778,33 +884,19 @@ public class PencereYardimcisi {
                 );
             }
             kaydedildi[0] = true;
-            modal.close();
+            kontrol.kapat();
         });
 
         HBox footer = new HBox(10, btnIptal, btnKaydet);
         footer.setAlignment(Pos.CENTER_RIGHT);
         footer.setPadding(new Insets(4, 22, 18, 22));
 
-        kok.getChildren().addAll(header, form, footer);
-        Scene sc = new Scene(kok, 575, duzenlemeModu ? 595 : 655);
-        if (cssYolu != null) sc.getStylesheets().add(cssYolu);
-        modal.setScene(sc);
-        modal.showAndWait();
+        kart.getChildren().addAll(header, form, footer);
+        overlayBekle(kontrol);
         return kaydedildi[0];
     }
 
-    private static Stage modalHazirla(Stage sahip, String baslik, double w, double h) {
-        Stage modal = new Stage();
-        modal.initOwner(sahip);
-        modal.initModality(Modality.APPLICATION_MODAL);
-        modal.setTitle(baslik);
-        modal.setResizable(false);
-        modal.setMinWidth(w);
-        modal.setMinHeight(h);
-        return modal;
-    }
-
-    private static HBox headerOlustur(String baslik, String altYazi, Stage modal) {
+    private static HBox headerOlustur(String baslik, String altYazi, OverlayKontrol kontrol) {
         Label lBas = new Label(baslik);
         lBas.getStyleClass().add("modal-title");
         VBox sol = new VBox(3, lBas);
@@ -816,8 +908,8 @@ public class PencereYardimcisi {
         }
 
         Button btnKapat = new Button("✕");
-        btnKapat.getStyleClass().add("nav-btn");
-        btnKapat.setOnAction(e -> modal.close());
+        btnKapat.getStyleClass().add("overlay-close-btn");
+        btnKapat.setOnAction(e -> kontrol.kapat());
 
         Region ara = new Region();
         HBox.setHgrow(ara, Priority.ALWAYS);

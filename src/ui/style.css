@@ -586,3 +586,30 @@
 .dark-textarea:focused {
     -fx-border-color: #38BDF8;
 }
+
+.overlay-backdrop {
+    -fx-background-color: rgba(4, 9, 20, 0.76);
+}
+
+.overlay-card {
+    -fx-background-color: linear-gradient(to bottom, #111C33, #0C1528);
+    -fx-border-color: #243A61;
+    -fx-border-width: 1.2;
+    -fx-border-radius: 18;
+    -fx-background-radius: 18;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.72), 38, 0, 0, 12);
+}
+
+.overlay-close-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #8A9BAC;
+    -fx-font-size: 14px;
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.overlay-close-btn:hover {
+    -fx-background-color: #1A2945;
+    -fx-text-fill: #FFFFFF;
+}

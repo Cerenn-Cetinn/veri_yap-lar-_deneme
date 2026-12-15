@@ -124,7 +124,7 @@ public class GorevTakipFX extends Application {
         anaKok.getChildren().addAll(girisEkrani, kayitEkrani, panelKok);
         katmanGoster(girisEkrani);
 
-        Scene sahne = new Scene(anaKok, 1340, 820);
+        Scene sahne = new Scene(anaKok, 1340, 820, Color.web("#070D19"));
         if (cssYolu != null) sahne.getStylesheets().add(cssYolu);
 
         stage.setTitle("Öğrenci Proje ve Görev Takip Sistemi");

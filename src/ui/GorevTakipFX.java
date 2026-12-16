@@ -626,9 +626,7 @@ public class GorevTakipFX extends Application {
 
         Label lBaslik = new Label("Proje ve Ekip Yönetim Merkezi");
         lBaslik.getStyleClass().add("page-title");
-        Label lAlt = new Label("Veri Yapıları Dersi Dönem Projeleri (TÜBİTAK 2209-A & Akademik Projeler)");
-        lAlt.getStyleClass().add("muted-text");
-        VBox baslikBlok = new VBox(2, lBaslik, lAlt);
+        VBox baslikBlok = new VBox(2, lBaslik);
 
         pillTumProjeler = projePill("Tüm Projeler (0)", "TUMU");
         pillAktifProjeler = projePill("Aktif Çalışmalar (0)", "AKTIF");
